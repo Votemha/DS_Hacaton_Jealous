@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Интерактивный дашборд по кейсу Time-to-Sell</title>
+  <style>
+    :root {
+      --bg: #f3efe8;
+      --panel: #fffdf8;
+      --line: #ddd4c8;
+      --ink: #1d1d1b;
+      --muted: #6d685f;
+      --accent: #1e5c4b;
+      --accent-2: #a44f3d;
+      --accent-3: #b78b39;
+      --accent-4: #5877a8;
+      --shadow: rgba(24, 20, 16, 0.09);
+      --ok: #2f6b4f;
+      --warn: #a36b16;
+      --bad: #92423d;
+      --test: #556987;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      /* background:
+        radial-gradient(circle at 0% 0%, rgba(196, 184, 168, 0.18), transparent 30%),
+        radial-gradient(circle at 100% 0%, rgba(167, 190, 179, 0.16), transparent 24%),
+        linear-gradient(180deg, #f8f5ef 0%, #efebe3 100%); */
+      font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    }
+    .shell {
+      width: min(1480px, 100%);
+      margin: 0 auto;
+      padding: 28px 24px 40px;
+    }
+    .hero {
+      background: linear-gradient(135deg, rgba(255,255,255,0.96), rgba(248,244,237,0.92));
+      border: 1px solid var(--line);
+      box-shadow: 0 18px 48px var(--shadow);
+      padding: 26px 28px;
+      margin-bottom: 18px;
+    }
+    .eyebrow {
+      font: 700 12px/1.2 "Helvetica Neue", Arial, sans-serif;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    h1, h2, h3, h4 { margin: 0; font-weight: 700; }
+    h1 { font-size: clamp(34px, 4vw, 56px); line-height: 1.02; max-width: 980px; }
+    h2 { font-size: 28px; margin-bottom: 14px; }
+    h3 { font-size: 20px; margin-bottom: 12px; }
+    p { margin: 0; line-height: 1.45; }
+    .subhead {
+      margin-top: 14px;
+      font-size: 21px;
+      max-width: 980px;
+      color: var(--muted);
+      font-style: italic;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 310px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .sidebar {
+      position: sticky;
+      top: 16px;
+      display: grid;
+      gap: 18px;
+    }
+    .panel {
+      background: rgba(255, 253, 248, 0.94);
+      border: 1px solid var(--line);
+      box-shadow: 0 12px 30px var(--shadow);
+      padding: 18px;
+    }
+    .filters {
+      display: grid;
+      gap: 12px;
+    }
+    label {
+      display: block;
+      font: 700 12px/1.2 "Helvetica Neue", Arial, sans-serif;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      padding: 10px 12px;
+      border-radius: 0;
+      font-size: 15px;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: rgba(255, 253, 248, 0.94);
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 26px var(--shadow);
+      padding: 16px 18px;
+    }
+    .kpi .value {
+      font-size: 34px;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    .kpi .label {
+      font: 700 12px/1.35 "Helvetica Neue", Arial, sans-serif;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .span-8 { grid-column: span 8; }
+    .span-6 { grid-column: span 6; }
+    .span-4 { grid-column: span 4; }
+    .span-12 { grid-column: span 12; }
+    .note {
+      margin-top: 10px;
+      font-size: 15px;
+      color: var(--muted);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      margin-top: 12px;
+      font: 600 13px/1.3 "Helvetica Neue", Arial, sans-serif;
+      color: var(--muted);
+    }
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .segment-detail {
+      display: grid;
+      gap: 10px;
+    }
+    .segment-chip {
+      display: inline-block;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font: 700 12px/1.2 "Helvetica Neue", Arial, sans-serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .metrics-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .mini {
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 12px;
+    }
+    .mini .mini-value {
+      font-size: 24px;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .mini .mini-label {
+      font: 700 11px/1.3 "Helvetica Neue", Arial, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .recommendation-badge {
+      display: inline-block;
+      padding: 7px 10px;
+      font: 700 12px/1.2 "Helvetica Neue", Arial, sans-serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fff;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+      background: rgba(255,255,255,0.72);
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      font: 700 11px/1.2 "Helvetica Neue", Arial, sans-serif;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: rgba(238, 232, 222, 0.7);
+    }
+    tr.active-row {
+      background: rgba(30, 92, 75, 0.08);
+    }
+    .chart {
+      width: 100%;
+      min-height: 300px;
+    }
+    .chart.large { min-height: 420px; }
+    .axis {
+      font: 12px/1.2 "Helvetica Neue", Arial, sans-serif;
+      fill: var(--muted);
+    }
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .tooltip {
+      position: fixed;
+      inset: auto auto 20px 20px;
+      max-width: 320px;
+      background: rgba(20, 20, 18, 0.92);
+      color: #fff;
+      padding: 10px 12px;
+      font: 13px/1.4 "Helvetica Neue", Arial, sans-serif;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity .15s ease, transform .15s ease;
+      z-index: 50;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.26);
+    }
+    .tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .footer-note {
+      margin-top: 18px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    @media (max-width: 1180px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .span-8, .span-6, .span-4, .span-12 { grid-column: span 12; }
+    }
+    @media (max-width: 720px) {
+      .shell { padding: 18px 14px 26px; }
+      .hero, .panel, .kpi { padding: 16px; }
+      .kpis { grid-template-columns: 1fr; }
+      .metrics-2 { grid-template-columns: 1fr; }
+      h2 { font-size: 24px; }
+    }
+    @page {
+      size: 297mm 210mm;
+      margin: 8mm;
+    }
+    @media print {
+      body {
+        background: #fff;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .shell {
+        width: 281mm;
+        max-width: none;
+        padding: 0;
+      }
+      .hero {
+        box-shadow: none;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .layout {
+        grid-template-columns: 72mm minmax(0, 1fr) !important;
+        align-items: start;
+      }
+      .sidebar {
+        position: static;
+      }
+      .kpis {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      }
+      .grid {
+        grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+      }
+      .span-8 { grid-column: span 8 !important; }
+      .span-6 { grid-column: span 6 !important; }
+      .span-4 { grid-column: span 4 !important; }
+      .span-12 { grid-column: span 12 !important; }
+      .metrics-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+      .panel,
+      .kpi,
+      .card,
+      .chart,
+      table,
+      .table-wrap {
+        box-shadow: none !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .hero,
+      .mini {
+        box-shadow: none !important;
+      }
+      .chart {
+        min-height: 72mm;
+        max-height: 92mm;
+      }
+      .chart.large {
+        min-height: 86mm;
+        max-height: 110mm;
+      }
+      select {
+        min-height: 9mm;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div class="eyebrow">Авито Hackathon / Task 3</div>
+      <h1>Интерактивный дашборд по ликвидности автообъявлений и моменту подключения продвижения</h1>
+      <p class="subhead">Локальный автономный файл: открывается без сервера, показывает сегменты, профили спроса, рекомендации по VAS и конкретные примеры для защиты решения.</p>
+    </section>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <section class="panel">
+          <h3>Фильтры сегментов</h3>
+          <div class="filters">
+            <div>
+              <label for="filterRecommendation">Рекомендация</label>
+              <select id="filterRecommendation"></select>
+            </div>
+            <div>
+              <label for="filterPrice">Ценовой слой</label>
+              <select id="filterPrice"></select>
+            </div>
+            <div>
+              <label for="filterAge">Возрастной слой</label>
+              <select id="filterAge"></select>
+            </div>
+          </div>
+          <p class="note">Клик по точке на scatter-графике обновляет правую карточку сегмента и блок с чувствительностью дня подключения.</p>
+        </section>
+
+        <section class="panel segment-detail">
+          <div class="title-row">
+            <h3>Выбранный сегмент</h3>
+            <span id="segmentChip" class="segment-chip">—</span>
+          </div>
+          <div id="segmentRecommendation"></div>
+          <p id="segmentNarrative" class="note"></p>
+          <div class="metrics-2" id="segmentMetrics"></div>
+        </section>
+      </aside>
+
+      <main>
+        <section class="kpis" id="kpis"></section>
+
+        <section class="grid">
+          <article class="panel span-8">
+            <div class="title-row">
+              <h2>Сегменты: цена к рынку против среднего спроса</h2>
+              <div class="segment-chip">Размер точки = объём объявлений</div>
+            </div>
+            <div id="scatterChart" class="chart large"></div>
+            <div class="legend">
+              <span><i class="dot" style="background: var(--ok)"></i> Подключать рано</span>
+              <span><i class="dot" style="background: var(--accent-4)"></i> Подключать позже</span>
+              <span><i class="dot" style="background: var(--warn)"></i> Тестировать выборочно</span>
+              <span><i class="dot" style="background: var(--bad)"></i> Сначала корректировать цену</span>
+            </div>
+            <p class="note">Слева и выше концентрируются сильные сегменты: они одновременно ближе к рынку или ниже него и собирают больше контактов.</p>
+          </article>
+
+          <article class="panel span-4">
+            <h2>Чувствительность дня VAS</h2>
+            <div id="sensitivityChart" class="chart"></div>
+            <p class="note">Если разброс между порогами 40%, 50% и 60% небольшой, рекомендация устойчива. Большой разброс означает, что сегмент хуже подходит для жёсткого правила.</p>
+          </article>
+
+          <article class="panel span-6">
+            <h2>Рейтинг сегментов по среднему числу контактов</h2>
+            <div id="segmentBars" class="chart large"></div>
+          </article>
+
+          <article class="panel span-6">
+            <h2>Типы спроса по дням жизни объявления</h2>
+            <div id="profileCurves" class="chart large"></div>
+            <div class="legend">
+              <span><i class="dot" style="background:#1e5c4b"></i> Длинный устойчивый спрос</span>
+              <span><i class="dot" style="background:#7d4f97"></i> Быстрый старт</span>
+              <span><i class="dot" style="background:#b76a2a"></i> Поздний отклик</span>
+              <span><i class="dot" style="background:#6e6e6e"></i> Слабый спрос</span>
+            </div>
+          </article>
+
+          <article class="panel span-8">
+            <h2>Накопительные кривые: сильные против слабых сегментов</h2>
+            <div id="cumulativeCurves" class="chart large"></div>
+            <p class="note">Сплошные линии показывают сильные сегменты, пунктирные — слабые. Чем быстрее кривая достигает 50% накопленных контактов, тем раньше сегмент получает основную массу спроса.</p>
+          </article>
+
+          <article class="panel span-4">
+            <h2>Цена относительно IMV</h2>
+            <div id="priceSegmentBars" class="chart"></div>
+            <p class="note">Это самый стабильный фактор: объявления ниже рынка заметно выигрывают по среднему и медианному спросу.</p>
+          </article>
+
+          <article class="panel span-6">
+            <h2>Регионы с разной медианой спроса</h2>
+            <div id="regionBars" class="chart"></div>
+          </article>
+
+          <article class="panel span-6">
+            <h2>Марки с разной медианой спроса</h2>
+            <div id="brandBars" class="chart"></div>
+          </article>
+
+          <article class="panel span-12">
+            <h2>Примеры рекомендаций для защиты</h2>
+            <div class="table-wrap">
+              <table id="examplesTable"></table>
+            </div>
+            <p class="footer-note">Таблица помогает быстро показать жюри, как правило сегментации превращается в конкретную продуктовую подсказку продавцу.</p>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="tooltip" class="tooltip"></div>
+
+  <script>
+    const DATA = {"segmentSummary": [{"price_segment": "cheap", "age_segment": "16_plus", "segment": "cheap__16_plus", "ads": 26982, "mean_contacts": 28.45, "median_contacts": 14.0, "sold_share": 0.505, "mean_price": 241563.0, "mean_price_to_imv": 0.768, "mean_age": 21.3}, {"price_segment": "cheap", "age_segment": "11_15", "segment": "cheap__11_15", "ads": 12230, "mean_contacts": 26.15, "median_contacts": 11.0, "sold_share": 0.374, "mean_price": 595706.0, "mean_price_to_imv": 0.826, "mean_age": 12.8}, {"price_segment": "cheap", "age_segment": "6_10", "segment": "cheap__6_10", "ads": 6876, "mean_contacts": 25.18, "median_contacts": 8.0, "sold_share": 0.244, "mean_price": 1180415.0, "mean_price_to_imv": 0.849, "mean_age": 8.2}, {"price_segment": "cheap", "age_segment": "0_5", "segment": "cheap__0_5", "ads": 4461, "mean_contacts": 22.77, "median_contacts": 8.0, "sold_share": 0.163, "mean_price": 2493053.0, "mean_price_to_imv": 0.844, "mean_age": 3.2}, {"price_segment": "market", "age_segment": "16_plus", "segment": "market__16_plus", "ads": 15616, "mean_contacts": 22.54, "median_contacts": 11.0, "sold_share": 0.449, "mean_price": 429014.0, "mean_price_to_imv": 1.004, "mean_age": 19.8}, {"price_segment": "high", "age_segment": "16_plus", "segment": "high__16_plus", "ads": 21068, "mean_contacts": 18.87, "median_contacts": 9.0, "sold_share": 0.425, "mean_price": 492571.0, "mean_price_to_imv": 1.101, "mean_age": 19.4}, {"price_segment": "market", "age_segment": "11_15", "segment": "market__11_15", "ads": 16257, "mean_contacts": 17.24, "median_contacts": 8.0, "sold_share": 0.335, "mean_price": 862512.0, "mean_price_to_imv": 1.007, "mean_age": 12.6}, {"price_segment": "overpriced", "age_segment": "16_plus", "segment": "overpriced__16_plus", "ads": 66660, "mean_contacts": 15.12, "median_contacts": 7.0, "sold_share": 0.393, "mean_price": 509124.0, "mean_price_to_imv": 1.513, "mean_age": 20.3}, {"price_segment": "high", "age_segment": "11_15", "segment": "high__11_15", "ads": 24963, "mean_contacts": 14.1, "median_contacts": 6.0, "sold_share": 0.311, "mean_price": 956612.0, "mean_price_to_imv": 1.099, "mean_age": 12.5}, {"price_segment": "market", "age_segment": "6_10", "segment": "market__6_10", "ads": 15701, "mean_contacts": 13.48, "median_contacts": 6.0, "sold_share": 0.248, "mean_price": 1523618.0, "mean_price_to_imv": 1.01, "mean_age": 7.9}, {"price_segment": "overpriced", "age_segment": "11_15", "segment": "overpriced__11_15", "ads": 44037, "mean_contacts": 12.45, "median_contacts": 5.0, "sold_share": 0.305, "mean_price": 951778.0, "mean_price_to_imv": 1.525, "mean_age": 12.7}, {"price_segment": "market", "age_segment": "0_5", "segment": "market__0_5", "ads": 15333, "mean_contacts": 10.6, "median_contacts": 4.0, "sold_share": 0.195, "mean_price": 2479741.0, "mean_price_to_imv": 1.011, "mean_age": 3.2}, {"price_segment": "high", "age_segment": "6_10", "segment": "high__6_10", "ads": 23024, "mean_contacts": 10.56, "median_contacts": 4.0, "sold_share": 0.222, "mean_price": 1635206.0, "mean_price_to_imv": 1.098, "mean_age": 8.0}, {"price_segment": "overpriced", "age_segment": "6_10", "segment": "overpriced__6_10", "ads": 22098, "mean_contacts": 9.78, "median_contacts": 4.0, "sold_share": 0.214, "mean_price": 1631680.0, "mean_price_to_imv": 1.271, "mean_age": 8.2}, {"price_segment": "high", "age_segment": "0_5", "segment": "high__0_5", "ads": 18116, "mean_contacts": 7.82, "median_contacts": 3.0, "sold_share": 0.155, "mean_price": 2526652.0, "mean_price_to_imv": 1.095, "mean_age": 3.4}, {"price_segment": "overpriced", "age_segment": "0_5", "segment": "overpriced__0_5", "ads": 10261, "mean_contacts": 7.81, "median_contacts": 3.0, "sold_share": 0.147, "mean_price": 3217612.0, "mean_price_to_imv": 1.434, "mean_age": 3.5}], "vasSummary": [{"segment": "market__16_plus", "day1_contacts": 2.7, "vas_day": 8.0, "day_below_40pct": 13.0, "share_contacts_d1_3": 0.116, "ads": 15616, "avg_contacts_60d": 22.54, "median_contacts_60d": 11.0, "sold_share": 0.449, "mean_price_to_imv": 1.004, "mean_age": 19.8, "opportunity_score": 1.212, "recommendation": "Подключать позже"}, {"segment": "high__16_plus", "day1_contacts": 2.04, "vas_day": 8.0, "day_below_40pct": 16.0, "share_contacts_d1_3": 0.114, "ads": 21068, "avg_contacts_60d": 18.87, "median_contacts_60d": 9.0, "sold_share": 0.425, "mean_price_to_imv": 1.101, "mean_age": 19.4, "opportunity_score": 0.867, "recommendation": "Подключать позже"}, {"segment": "cheap__6_10", "day1_contacts": 3.54, "vas_day": 8.0, "day_below_40pct": 13.0, "share_contacts_d1_3": 0.122, "ads": 6876, "avg_contacts_60d": 25.18, "median_contacts_60d": 8.0, "sold_share": 0.244, "mean_price_to_imv": 0.849, "mean_age": 8.2, "opportunity_score": 0.864, "recommendation": "Подключать позже"}, {"segment": "market__11_15", "day1_contacts": 1.94, "vas_day": 8.0, "day_below_40pct": 16.0, "share_contacts_d1_3": 0.118, "ads": 16257, "avg_contacts_60d": 17.24, "median_contacts_60d": 8.0, "sold_share": 0.335, "mean_price_to_imv": 1.007, "mean_age": 12.6, "opportunity_score": 0.652, "recommendation": "Подключать позже"}, {"segment": "cheap__0_5", "day1_contacts": 2.9, "vas_day": 6.0, "day_below_40pct": 10.0, "share_contacts_d1_3": 0.138, "ads": 4461, "avg_contacts_60d": 22.77, "median_contacts_60d": 8.0, "sold_share": 0.163, "mean_price_to_imv": 0.844, "mean_age": 3.2, "opportunity_score": 0.472, "recommendation": "Подключать позже"}, {"segment": "high__11_15", "day1_contacts": 1.31, "vas_day": 9.0, "day_below_40pct": 20.0, "share_contacts_d1_3": 0.108, "ads": 24963, "avg_contacts_60d": 14.1, "median_contacts_60d": 6.0, "sold_share": 0.311, "mean_price_to_imv": 1.099, "mean_age": 12.5, "opportunity_score": 0.407, "recommendation": "Подключать позже"}, {"segment": "market__6_10", "day1_contacts": 1.34, "vas_day": 8.0, "day_below_40pct": 15.0, "share_contacts_d1_3": 0.11, "ads": 15701, "avg_contacts_60d": 13.48, "median_contacts_60d": 6.0, "sold_share": 0.248, "mean_price_to_imv": 1.01, "mean_age": 7.9, "opportunity_score": 0.333, "recommendation": "Подключать позже"}, {"segment": "cheap__16_plus", "day1_contacts": 4.6, "vas_day": 5.0, "day_below_40pct": 9.0, "share_contacts_d1_3": 0.14, "ads": 26982, "avg_contacts_60d": 28.45, "median_contacts_60d": 14.0, "sold_share": 0.505, "mean_price_to_imv": 0.768, "mean_age": 21.3, "opportunity_score": 2.323, "recommendation": "Подключать рано"}, {"segment": "cheap__11_15", "day1_contacts": 3.93, "vas_day": 6.0, "day_below_40pct": 11.0, "share_contacts_d1_3": 0.13, "ads": 12230, "avg_contacts_60d": 26.15, "median_contacts_60d": 11.0, "sold_share": 0.374, "mean_price_to_imv": 0.826, "mean_age": 12.8, "opportunity_score": 1.471, "recommendation": "Подключать рано"}, {"segment": "overpriced__16_plus", "day1_contacts": 1.35, "vas_day": 8.0, "day_below_40pct": 18.0, "share_contacts_d1_3": 0.108, "ads": 66660, "avg_contacts_60d": 15.12, "median_contacts_60d": 7.0, "sold_share": 0.393, "mean_price_to_imv": 1.513, "mean_age": 20.3, "opportunity_score": 0.53, "recommendation": "Сначала корректировать цену"}, {"segment": "overpriced__11_15", "day1_contacts": 0.93, "vas_day": 11.0, "day_below_40pct": 29.0, "share_contacts_d1_3": 0.1, "ads": 44037, "avg_contacts_60d": 12.45, "median_contacts_60d": 5.0, "sold_share": 0.305, "mean_price_to_imv": 1.525, "mean_age": 12.7, "opportunity_score": 0.285, "recommendation": "Сначала корректировать цену"}, {"segment": "overpriced__6_10", "day1_contacts": 0.64, "vas_day": 11.0, "day_below_40pct": null, "share_contacts_d1_3": 0.09, "ads": 22098, "avg_contacts_60d": 9.78, "median_contacts_60d": 4.0, "sold_share": 0.214, "mean_price_to_imv": 1.271, "mean_age": 8.2, "opportunity_score": 0.137, "recommendation": "Сначала корректировать цену"}, {"segment": "high__0_5", "day1_contacts": 0.56, "vas_day": 10.0, "day_below_40pct": null, "share_contacts_d1_3": 0.093, "ads": 18116, "avg_contacts_60d": 7.82, "median_contacts_60d": 3.0, "sold_share": 0.155, "mean_price_to_imv": 1.095, "mean_age": 3.4, "opportunity_score": 0.087, "recommendation": "Сначала корректировать цену"}, {"segment": "overpriced__0_5", "day1_contacts": 0.47, "vas_day": 10.0, "day_below_40pct": null, "share_contacts_d1_3": 0.091, "ads": 10261, "avg_contacts_60d": 7.81, "median_contacts_60d": 3.0, "sold_share": 0.147, "mean_price_to_imv": 1.434, "mean_age": 3.5, "opportunity_score": 0.069, "recommendation": "Сначала корректировать цену"}, {"segment": "high__6_10", "day1_contacts": 0.85, "vas_day": 8.0, "day_below_40pct": null, "share_contacts_d1_3": 0.098, "ads": 23024, "avg_contacts_60d": 10.56, "median_contacts_60d": 4.0, "sold_share": 0.222, "mean_price_to_imv": 1.098, "mean_age": 8.0, "opportunity_score": 0.188, "recommendation": "Тестировать выборочно"}, {"segment": "market__0_5", "day1_contacts": 0.93, "vas_day": 8.0, "day_below_40pct": 29.0, "share_contacts_d1_3": 0.102, "ads": 15333, "avg_contacts_60d": 10.6, "median_contacts_60d": 4.0, "sold_share": 0.195, "mean_price_to_imv": 1.011, "mean_age": 3.2, "opportunity_score": 0.182, "recommendation": "Тестировать выборочно"}], "profileSummary": [{"profile": "steady_demand", "ads": 66215, "sold_share": 0.408, "mean_contacts": 49.77, "median_contacts": 35.0, "mean_price_to_imv": 1.136, "mean_age": 14.8}, {"profile": "flash_sale", "ads": 102529, "sold_share": 0.388, "mean_contacts": 10.76, "median_contacts": 6.0, "mean_price_to_imv": 1.163, "mean_age": 14.2}, {"profile": "low_demand", "ads": 58272, "sold_share": 0.238, "mean_contacts": 9.14, "median_contacts": 6.0, "mean_price_to_imv": 1.22, "mean_age": 12.0}, {"profile": "late_peak", "ads": 46719, "sold_share": 0.291, "mean_contacts": 8.6, "median_contacts": 7.0, "mean_price_to_imv": 1.205, "mean_age": 12.6}], "profileCurves": [{"profile": "flash_sale", "day_of_life": 1, "mean_cnt": 4.137, "smoothed_cnt": 3.144}, {"profile": "flash_sale", "day_of_life": 2, "mean_cnt": 2.151, "smoothed_cnt": 2.645}, {"profile": "flash_sale", "day_of_life": 3, "mean_cnt": 1.647, "smoothed_cnt": 1.623}, {"profile": "flash_sale", "day_of_life": 4, "mean_cnt": 1.071, "smoothed_cnt": 1.164}, {"profile": "flash_sale", "day_of_life": 5, "mean_cnt": 0.775, "smoothed_cnt": 0.804}, {"profile": "flash_sale", "day_of_life": 6, "mean_cnt": 0.566, "smoothed_cnt": 0.579}, {"profile": "flash_sale", "day_of_life": 7, "mean_cnt": 0.396, "smoothed_cnt": 0.377}, {"profile": "flash_sale", "day_of_life": 8, "mean_cnt": 0.17, "smoothed_cnt": 0.229}, {"profile": "flash_sale", "day_of_life": 9, "mean_cnt": 0.121, "smoothed_cnt": 0.128}, {"profile": "flash_sale", "day_of_life": 10, "mean_cnt": 0.093, "smoothed_cnt": 0.098}, {"profile": "flash_sale", "day_of_life": 11, "mean_cnt": 0.081, "smoothed_cnt": 0.083}, {"profile": "flash_sale", "day_of_life": 12, "mean_cnt": 0.074, "smoothed_cnt": 0.074}, {"profile": "flash_sale", "day_of_life": 13, "mean_cnt": 0.066, "smoothed_cnt": 0.067}, {"profile": "flash_sale", "day_of_life": 14, "mean_cnt": 0.061, "smoothed_cnt": 0.075}, {"profile": "flash_sale", "day_of_life": 15, "mean_cnt": 0.097, "smoothed_cnt": 0.083}, {"profile": "flash_sale", "day_of_life": 16, "mean_cnt": 0.092, "smoothed_cnt": 0.091}, {"profile": "flash_sale", "day_of_life": 17, "mean_cnt": 0.085, "smoothed_cnt": 0.087}, {"profile": "flash_sale", "day_of_life": 18, "mean_cnt": 0.084, "smoothed_cnt": 0.082}, {"profile": "flash_sale", "day_of_life": 19, "mean_cnt": 0.076, "smoothed_cnt": 0.079}, {"profile": "flash_sale", "day_of_life": 20, "mean_cnt": 0.076, "smoothed_cnt": 0.076}, {"profile": "flash_sale", "day_of_life": 21, "mean_cnt": 0.074, "smoothed_cnt": 0.076}, {"profile": "flash_sale", "day_of_life": 22, "mean_cnt": 0.079, "smoothed_cnt": 0.075}, {"profile": "flash_sale", "day_of_life": 23, "mean_cnt": 0.073, "smoothed_cnt": 0.074}, {"profile": "flash_sale", "day_of_life": 24, "mean_cnt": 0.07, "smoothed_cnt": 0.07}, {"profile": "flash_sale", "day_of_life": 25, "mean_cnt": 0.068, "smoothed_cnt": 0.069}, {"profile": "flash_sale", "day_of_life": 26, "mean_cnt": 0.069, "smoothed_cnt": 0.068}, {"profile": "flash_sale", "day_of_life": 27, "mean_cnt": 0.066, "smoothed_cnt": 0.068}, {"profile": "flash_sale", "day_of_life": 28, "mean_cnt": 0.071, "smoothed_cnt": 0.072}, {"profile": "flash_sale", "day_of_life": 29, "mean_cnt": 0.081, "smoothed_cnt": 0.085}, {"profile": "flash_sale", "day_of_life": 30, "mean_cnt": 0.103, "smoothed_cnt": 0.092}, {"profile": "late_peak", "day_of_life": 1, "mean_cnt": 0.448, "smoothed_cnt": 0.379}, {"profile": "late_peak", "day_of_life": 2, "mean_cnt": 0.31, "smoothed_cnt": 0.353}, {"profile": "late_peak", "day_of_life": 3, "mean_cnt": 0.3, "smoothed_cnt": 0.304}, {"profile": "late_peak", "day_of_life": 4, "mean_cnt": 0.303, "smoothed_cnt": 0.301}, {"profile": "late_peak", "day_of_life": 5, "mean_cnt": 0.299, "smoothed_cnt": 0.303}, {"profile": "late_peak", "day_of_life": 6, "mean_cnt": 0.307, "smoothed_cnt": 0.316}, {"profile": "late_peak", "day_of_life": 7, "mean_cnt": 0.34, "smoothed_cnt": 0.462}, {"profile": "late_peak", "day_of_life": 8, "mean_cnt": 0.738, "smoothed_cnt": 0.59}, {"profile": "late_peak", "day_of_life": 9, "mean_cnt": 0.691, "smoothed_cnt": 0.693}, {"profile": "late_peak", "day_of_life": 10, "mean_cnt": 0.649, "smoothed_cnt": 0.651}, {"profile": "late_peak", "day_of_life": 11, "mean_cnt": 0.614, "smoothed_cnt": 0.612}, {"profile": "late_peak", "day_of_life": 12, "mean_cnt": 0.574, "smoothed_cnt": 0.576}, {"profile": "late_peak", "day_of_life": 13, "mean_cnt": 0.54, "smoothed_cnt": 0.535}, {"profile": "late_peak", "day_of_life": 14, "mean_cnt": 0.491, "smoothed_cnt": 0.405}, {"profile": "late_peak", "day_of_life": 15, "mean_cnt": 0.183, "smoothed_cnt": 0.275}, {"profile": "late_peak", "day_of_life": 16, "mean_cnt": 0.151, "smoothed_cnt": 0.153}, {"profile": "late_peak", "day_of_life": 17, "mean_cnt": 0.126, "smoothed_cnt": 0.129}, {"profile": "late_peak", "day_of_life": 18, "mean_cnt": 0.112, "smoothed_cnt": 0.113}, {"profile": "late_peak", "day_of_life": 19, "mean_cnt": 0.102, "smoothed_cnt": 0.103}, {"profile": "late_peak", "day_of_life": 20, "mean_cnt": 0.096, "smoothed_cnt": 0.097}, {"profile": "late_peak", "day_of_life": 21, "mean_cnt": 0.092, "smoothed_cnt": 0.091}, {"profile": "late_peak", "day_of_life": 22, "mean_cnt": 0.085, "smoothed_cnt": 0.088}, {"profile": "late_peak", "day_of_life": 23, "mean_cnt": 0.085, "smoothed_cnt": 0.082}, {"profile": "late_peak", "day_of_life": 24, "mean_cnt": 0.075, "smoothed_cnt": 0.079}, {"profile": "late_peak", "day_of_life": 25, "mean_cnt": 0.077, "smoothed_cnt": 0.076}, {"profile": "late_peak", "day_of_life": 26, "mean_cnt": 0.077, "smoothed_cnt": 0.078}, {"profile": "late_peak", "day_of_life": 27, "mean_cnt": 0.079, "smoothed_cnt": 0.078}, {"profile": "late_peak", "day_of_life": 28, "mean_cnt": 0.078, "smoothed_cnt": 0.08}, {"profile": "late_peak", "day_of_life": 29, "mean_cnt": 0.082, "smoothed_cnt": 0.084}, {"profile": "late_peak", "day_of_life": 30, "mean_cnt": 0.092, "smoothed_cnt": 0.087}, {"profile": "low_demand", "day_of_life": 1, "mean_cnt": 0.223, "smoothed_cnt": 0.187}, {"profile": "low_demand", "day_of_life": 2, "mean_cnt": 0.152, "smoothed_cnt": 0.171}, {"profile": "low_demand", "day_of_life": 3, "mean_cnt": 0.14, "smoothed_cnt": 0.193}, {"profile": "low_demand", "day_of_life": 4, "mean_cnt": 0.287, "smoothed_cnt": 0.242}, {"profile": "low_demand", "day_of_life": 5, "mean_cnt": 0.298, "smoothed_cnt": 0.295}, {"profile": "low_demand", "day_of_life": 6, "mean_cnt": 0.299, "smoothed_cnt": 0.291}, {"profile": "low_demand", "day_of_life": 7, "mean_cnt": 0.275, "smoothed_cnt": 0.218}, {"profile": "low_demand", "day_of_life": 8, "mean_cnt": 0.079, "smoothed_cnt": 0.144}, {"profile": "low_demand", "day_of_life": 9, "mean_cnt": 0.077, "smoothed_cnt": 0.077}, {"profile": "low_demand", "day_of_life": 10, "mean_cnt": 0.076, "smoothed_cnt": 0.078}, {"profile": "low_demand", "day_of_life": 11, "mean_cnt": 0.081, "smoothed_cnt": 0.079}, {"profile": "low_demand", "day_of_life": 12, "mean_cnt": 0.081, "smoothed_cnt": 0.085}, {"profile": "low_demand", "day_of_life": 13, "mean_cnt": 0.092, "smoothed_cnt": 0.094}, {"profile": "low_demand", "day_of_life": 14, "mean_cnt": 0.11, "smoothed_cnt": 0.148}, {"profile": "low_demand", "day_of_life": 15, "mean_cnt": 0.243, "smoothed_cnt": 0.206}, {"profile": "low_demand", "day_of_life": 16, "mean_cnt": 0.264, "smoothed_cnt": 0.257}, {"profile": "low_demand", "day_of_life": 17, "mean_cnt": 0.263, "smoothed_cnt": 0.265}, {"profile": "low_demand", "day_of_life": 18, "mean_cnt": 0.269, "smoothed_cnt": 0.268}, {"profile": "low_demand", "day_of_life": 19, "mean_cnt": 0.271, "smoothed_cnt": 0.272}, {"profile": "low_demand", "day_of_life": 20, "mean_cnt": 0.276, "smoothed_cnt": 0.276}, {"profile": "low_demand", "day_of_life": 21, "mean_cnt": 0.281, "smoothed_cnt": 0.281}, {"profile": "low_demand", "day_of_life": 22, "mean_cnt": 0.286, "smoothed_cnt": 0.285}, {"profile": "low_demand", "day_of_life": 23, "mean_cnt": 0.287, "smoothed_cnt": 0.288}, {"profile": "low_demand", "day_of_life": 24, "mean_cnt": 0.29, "smoothed_cnt": 0.291}, {"profile": "low_demand", "day_of_life": 25, "mean_cnt": 0.296, "smoothed_cnt": 0.295}, {"profile": "low_demand", "day_of_life": 26, "mean_cnt": 0.298, "smoothed_cnt": 0.299}, {"profile": "low_demand", "day_of_life": 27, "mean_cnt": 0.302, "smoothed_cnt": 0.304}, {"profile": "low_demand", "day_of_life": 28, "mean_cnt": 0.313, "smoothed_cnt": 0.312}, {"profile": "low_demand", "day_of_life": 29, "mean_cnt": 0.322, "smoothed_cnt": 0.326}, {"profile": "low_demand", "day_of_life": 30, "mean_cnt": 0.344, "smoothed_cnt": 0.333}, {"profile": "no_contacts", "day_of_life": 1, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 2, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 3, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 4, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 5, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 6, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 7, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 8, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 9, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 10, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 11, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 12, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 13, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 14, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 15, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 16, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 17, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 18, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 19, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 20, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 21, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 22, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 23, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 24, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 25, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 26, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 27, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 28, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 29, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "no_contacts", "day_of_life": 30, "mean_cnt": 0.0, "smoothed_cnt": 0.0}, {"profile": "steady_demand", "day_of_life": 1, "mean_cnt": 3.727, "smoothed_cnt": 3.155}, {"profile": "steady_demand", "day_of_life": 2, "mean_cnt": 2.583, "smoothed_cnt": 2.906}, {"profile": "steady_demand", "day_of_life": 3, "mean_cnt": 2.409, "smoothed_cnt": 2.419}, {"profile": "steady_demand", "day_of_life": 4, "mean_cnt": 2.265, "smoothed_cnt": 2.302}, {"profile": "steady_demand", "day_of_life": 5, "mean_cnt": 2.231, "smoothed_cnt": 2.231}, {"profile": "steady_demand", "day_of_life": 6, "mean_cnt": 2.198, "smoothed_cnt": 2.172}, {"profile": "steady_demand", "day_of_life": 7, "mean_cnt": 2.085, "smoothed_cnt": 2.07}, {"profile": "steady_demand", "day_of_life": 8, "mean_cnt": 1.926, "smoothed_cnt": 1.931}, {"profile": "steady_demand", "day_of_life": 9, "mean_cnt": 1.782, "smoothed_cnt": 1.796}, {"profile": "steady_demand", "day_of_life": 10, "mean_cnt": 1.679, "smoothed_cnt": 1.69}, {"profile": "steady_demand", "day_of_life": 11, "mean_cnt": 1.61, "smoothed_cnt": 1.616}, {"profile": "steady_demand", "day_of_life": 12, "mean_cnt": 1.558, "smoothed_cnt": 1.57}, {"profile": "steady_demand", "day_of_life": 13, "mean_cnt": 1.543, "smoothed_cnt": 1.539}, {"profile": "steady_demand", "day_of_life": 14, "mean_cnt": 1.516, "smoothed_cnt": 1.525}, {"profile": "steady_demand", "day_of_life": 15, "mean_cnt": 1.517, "smoothed_cnt": 1.496}, {"profile": "steady_demand", "day_of_life": 16, "mean_cnt": 1.455, "smoothed_cnt": 1.465}, {"profile": "steady_demand", "day_of_life": 17, "mean_cnt": 1.422, "smoothed_cnt": 1.426}, {"profile": "steady_demand", "day_of_life": 18, "mean_cnt": 1.402, "smoothed_cnt": 1.399}, {"profile": "steady_demand", "day_of_life": 19, "mean_cnt": 1.373, "smoothed_cnt": 1.379}, {"profile": "steady_demand", "day_of_life": 20, "mean_cnt": 1.363, "smoothed_cnt": 1.366}, {"profile": "steady_demand", "day_of_life": 21, "mean_cnt": 1.361, "smoothed_cnt": 1.349}, {"profile": "steady_demand", "day_of_life": 22, "mean_cnt": 1.322, "smoothed_cnt": 1.327}, {"profile": "steady_demand", "day_of_life": 23, "mean_cnt": 1.297, "smoothed_cnt": 1.3}, {"profile": "steady_demand", "day_of_life": 24, "mean_cnt": 1.282, "smoothed_cnt": 1.28}, {"profile": "steady_demand", "day_of_life": 25, "mean_cnt": 1.26, "smoothed_cnt": 1.273}, {"profile": "steady_demand", "day_of_life": 26, "mean_cnt": 1.277, "smoothed_cnt": 1.268}, {"profile": "steady_demand", "day_of_life": 27, "mean_cnt": 1.267, "smoothed_cnt": 1.262}, {"profile": "steady_demand", "day_of_life": 28, "mean_cnt": 1.243, "smoothed_cnt": 1.267}, {"profile": "steady_demand", "day_of_life": 29, "mean_cnt": 1.292, "smoothed_cnt": 1.179}, {"profile": "steady_demand", "day_of_life": 30, "mean_cnt": 1.001, "smoothed_cnt": 1.147}], "cumulativeCurves": [{"segment": "cheap__11_15", "day_of_life": 1, "mean_cnt": 4.982, "cum_contacts": 4.982, "cum_share": 0.0621, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 2, "mean_cnt": 2.874, "cum_contacts": 7.855, "cum_share": 0.098, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 3, "mean_cnt": 2.57, "cum_contacts": 10.425, "cum_share": 0.13, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 4, "mean_cnt": 2.3, "cum_contacts": 12.725, "cum_share": 0.1587, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 5, "mean_cnt": 2.054, "cum_contacts": 14.779, "cum_share": 0.1843, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 6, "mean_cnt": 1.945, "cum_contacts": 16.724, "cum_share": 0.2086, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 7, "mean_cnt": 1.816, "cum_contacts": 18.539, "cum_share": 0.2312, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 8, "mean_cnt": 1.835, "cum_contacts": 20.374, "cum_share": 0.2541, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 9, "mean_cnt": 1.701, "cum_contacts": 22.075, "cum_share": 0.2753, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 10, "mean_cnt": 1.589, "cum_contacts": 23.663, "cum_share": 0.2951, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 11, "mean_cnt": 1.506, "cum_contacts": 25.17, "cum_share": 0.3139, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 12, "mean_cnt": 1.433, "cum_contacts": 26.603, "cum_share": 0.3318, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 13, "mean_cnt": 1.453, "cum_contacts": 28.056, "cum_share": 0.3499, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 14, "mean_cnt": 1.384, "cum_contacts": 29.44, "cum_share": 0.3672, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 15, "mean_cnt": 1.364, "cum_contacts": 30.803, "cum_share": 0.3842, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 16, "mean_cnt": 1.327, "cum_contacts": 32.13, "cum_share": 0.4007, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 17, "mean_cnt": 1.306, "cum_contacts": 33.436, "cum_share": 0.417, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 18, "mean_cnt": 1.304, "cum_contacts": 34.74, "cum_share": 0.4333, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 19, "mean_cnt": 1.239, "cum_contacts": 35.98, "cum_share": 0.4487, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 20, "mean_cnt": 1.244, "cum_contacts": 37.223, "cum_share": 0.4642, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 21, "mean_cnt": 1.244, "cum_contacts": 38.467, "cum_share": 0.4797, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 22, "mean_cnt": 1.292, "cum_contacts": 39.759, "cum_share": 0.4959, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 23, "mean_cnt": 1.248, "cum_contacts": 41.007, "cum_share": 0.5114, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 24, "mean_cnt": 1.168, "cum_contacts": 42.175, "cum_share": 0.526, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 25, "mean_cnt": 1.139, "cum_contacts": 43.314, "cum_share": 0.5402, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 26, "mean_cnt": 1.103, "cum_contacts": 44.418, "cum_share": 0.554, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 27, "mean_cnt": 1.168, "cum_contacts": 45.586, "cum_share": 0.5685, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 28, "mean_cnt": 1.08, "cum_contacts": 46.666, "cum_share": 0.582, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 29, "mean_cnt": 1.083, "cum_contacts": 47.749, "cum_share": 0.5955, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 30, "mean_cnt": 0.867, "cum_contacts": 48.616, "cum_share": 0.6063, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 31, "mean_cnt": 0.806, "cum_contacts": 49.422, "cum_share": 0.6164, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 32, "mean_cnt": 1.306, "cum_contacts": 50.728, "cum_share": 0.6326, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 33, "mean_cnt": 1.175, "cum_contacts": 51.903, "cum_share": 0.6473, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 34, "mean_cnt": 1.25, "cum_contacts": 53.153, "cum_share": 0.6629, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 35, "mean_cnt": 1.205, "cum_contacts": 54.358, "cum_share": 0.6779, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 36, "mean_cnt": 1.163, "cum_contacts": 55.521, "cum_share": 0.6924, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 37, "mean_cnt": 1.078, "cum_contacts": 56.599, "cum_share": 0.7059, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 38, "mean_cnt": 1.072, "cum_contacts": 57.671, "cum_share": 0.7192, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 39, "mean_cnt": 0.975, "cum_contacts": 58.647, "cum_share": 0.7314, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 40, "mean_cnt": 1.156, "cum_contacts": 59.803, "cum_share": 0.7458, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 41, "mean_cnt": 1.009, "cum_contacts": 60.811, "cum_share": 0.7584, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 42, "mean_cnt": 1.022, "cum_contacts": 61.833, "cum_share": 0.7711, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 43, "mean_cnt": 1.113, "cum_contacts": 62.946, "cum_share": 0.785, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 44, "mean_cnt": 1.004, "cum_contacts": 63.95, "cum_share": 0.7975, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 45, "mean_cnt": 0.892, "cum_contacts": 64.842, "cum_share": 0.8087, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 46, "mean_cnt": 0.993, "cum_contacts": 65.835, "cum_share": 0.8211, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 47, "mean_cnt": 1.061, "cum_contacts": 66.896, "cum_share": 0.8343, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 48, "mean_cnt": 0.953, "cum_contacts": 67.849, "cum_share": 0.8462, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 49, "mean_cnt": 0.976, "cum_contacts": 68.824, "cum_share": 0.8583, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 50, "mean_cnt": 1.039, "cum_contacts": 69.864, "cum_share": 0.8713, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 51, "mean_cnt": 1.165, "cum_contacts": 71.029, "cum_share": 0.8858, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 52, "mean_cnt": 0.972, "cum_contacts": 72.001, "cum_share": 0.898, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 53, "mean_cnt": 1.089, "cum_contacts": 73.09, "cum_share": 0.9115, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 54, "mean_cnt": 1.031, "cum_contacts": 74.122, "cum_share": 0.9244, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 55, "mean_cnt": 1.068, "cum_contacts": 75.19, "cum_share": 0.9377, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 56, "mean_cnt": 0.991, "cum_contacts": 76.181, "cum_share": 0.9501, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 57, "mean_cnt": 1.045, "cum_contacts": 77.226, "cum_share": 0.9631, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 58, "mean_cnt": 0.947, "cum_contacts": 78.173, "cum_share": 0.9749, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 59, "mean_cnt": 1.084, "cum_contacts": 79.257, "cum_share": 0.9884, "day_to_50pct": 23}, {"segment": "cheap__11_15", "day_of_life": 60, "mean_cnt": 0.926, "cum_contacts": 80.183, "cum_share": 1.0, "day_to_50pct": 23}, {"segment": "cheap__16_plus", "day_of_life": 1, "mean_cnt": 5.88, "cum_contacts": 5.88, "cum_share": 0.0682, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 2, "mean_cnt": 3.315, "cum_contacts": 9.195, "cum_share": 0.1066, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 3, "mean_cnt": 2.864, "cum_contacts": 12.059, "cum_share": 0.1398, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 4, "mean_cnt": 2.427, "cum_contacts": 14.486, "cum_share": 0.1679, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 5, "mean_cnt": 2.254, "cum_contacts": 16.74, "cum_share": 0.194, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 6, "mean_cnt": 2.115, "cum_contacts": 18.855, "cum_share": 0.2186, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 7, "mean_cnt": 1.969, "cum_contacts": 20.824, "cum_share": 0.2414, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 8, "mean_cnt": 1.848, "cum_contacts": 22.672, "cum_share": 0.2628, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 9, "mean_cnt": 1.796, "cum_contacts": 24.468, "cum_share": 0.2836, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 10, "mean_cnt": 1.746, "cum_contacts": 26.214, "cum_share": 0.3038, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 11, "mean_cnt": 1.627, "cum_contacts": 27.841, "cum_share": 0.3227, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 12, "mean_cnt": 1.552, "cum_contacts": 29.393, "cum_share": 0.3407, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 13, "mean_cnt": 1.573, "cum_contacts": 30.966, "cum_share": 0.3589, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 14, "mean_cnt": 1.478, "cum_contacts": 32.444, "cum_share": 0.3761, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 15, "mean_cnt": 1.424, "cum_contacts": 33.868, "cum_share": 0.3926, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 16, "mean_cnt": 1.426, "cum_contacts": 35.294, "cum_share": 0.4091, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 17, "mean_cnt": 1.412, "cum_contacts": 36.706, "cum_share": 0.4255, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 18, "mean_cnt": 1.404, "cum_contacts": 38.11, "cum_share": 0.4417, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 19, "mean_cnt": 1.376, "cum_contacts": 39.486, "cum_share": 0.4577, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 20, "mean_cnt": 1.326, "cum_contacts": 40.812, "cum_share": 0.4731, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 21, "mean_cnt": 1.294, "cum_contacts": 42.106, "cum_share": 0.4881, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 22, "mean_cnt": 1.242, "cum_contacts": 43.348, "cum_share": 0.5024, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 23, "mean_cnt": 1.257, "cum_contacts": 44.604, "cum_share": 0.517, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 24, "mean_cnt": 1.225, "cum_contacts": 45.829, "cum_share": 0.5312, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 25, "mean_cnt": 1.236, "cum_contacts": 47.066, "cum_share": 0.5455, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 26, "mean_cnt": 1.251, "cum_contacts": 48.317, "cum_share": 0.5601, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 27, "mean_cnt": 1.213, "cum_contacts": 49.53, "cum_share": 0.5741, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 28, "mean_cnt": 1.176, "cum_contacts": 50.707, "cum_share": 0.5877, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 29, "mean_cnt": 1.202, "cum_contacts": 51.909, "cum_share": 0.6017, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 30, "mean_cnt": 0.959, "cum_contacts": 52.868, "cum_share": 0.6128, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 31, "mean_cnt": 0.931, "cum_contacts": 53.799, "cum_share": 0.6236, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 32, "mean_cnt": 1.213, "cum_contacts": 55.012, "cum_share": 0.6376, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 33, "mean_cnt": 1.229, "cum_contacts": 56.241, "cum_share": 0.6519, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 34, "mean_cnt": 1.157, "cum_contacts": 57.398, "cum_share": 0.6653, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 35, "mean_cnt": 1.147, "cum_contacts": 58.545, "cum_share": 0.6786, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 36, "mean_cnt": 1.102, "cum_contacts": 59.647, "cum_share": 0.6914, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 37, "mean_cnt": 1.08, "cum_contacts": 60.727, "cum_share": 0.7039, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 38, "mean_cnt": 1.104, "cum_contacts": 61.831, "cum_share": 0.7167, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 39, "mean_cnt": 1.135, "cum_contacts": 62.966, "cum_share": 0.7299, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 40, "mean_cnt": 1.119, "cum_contacts": 64.085, "cum_share": 0.7428, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 41, "mean_cnt": 1.036, "cum_contacts": 65.121, "cum_share": 0.7548, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 42, "mean_cnt": 1.062, "cum_contacts": 66.183, "cum_share": 0.7671, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 43, "mean_cnt": 1.097, "cum_contacts": 67.279, "cum_share": 0.7798, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 44, "mean_cnt": 1.053, "cum_contacts": 68.333, "cum_share": 0.7921, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 45, "mean_cnt": 1.163, "cum_contacts": 69.495, "cum_share": 0.8055, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 46, "mean_cnt": 1.059, "cum_contacts": 70.554, "cum_share": 0.8178, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 47, "mean_cnt": 0.978, "cum_contacts": 71.531, "cum_share": 0.8291, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 48, "mean_cnt": 1.047, "cum_contacts": 72.578, "cum_share": 0.8413, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 49, "mean_cnt": 1.111, "cum_contacts": 73.69, "cum_share": 0.8541, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 50, "mean_cnt": 1.143, "cum_contacts": 74.833, "cum_share": 0.8674, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 51, "mean_cnt": 1.216, "cum_contacts": 76.049, "cum_share": 0.8815, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 52, "mean_cnt": 1.175, "cum_contacts": 77.224, "cum_share": 0.8951, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 53, "mean_cnt": 1.087, "cum_contacts": 78.311, "cum_share": 0.9077, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 54, "mean_cnt": 1.138, "cum_contacts": 79.449, "cum_share": 0.9209, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 55, "mean_cnt": 1.082, "cum_contacts": 80.531, "cum_share": 0.9334, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 56, "mean_cnt": 1.073, "cum_contacts": 81.604, "cum_share": 0.9459, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 57, "mean_cnt": 1.12, "cum_contacts": 82.723, "cum_share": 0.9589, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 58, "mean_cnt": 1.123, "cum_contacts": 83.846, "cum_share": 0.9719, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 59, "mean_cnt": 1.191, "cum_contacts": 85.037, "cum_share": 0.9857, "day_to_50pct": 22}, {"segment": "cheap__16_plus", "day_of_life": 60, "mean_cnt": 1.235, "cum_contacts": 86.273, "cum_share": 1.0, "day_to_50pct": 22}, {"segment": "cheap__6_10", "day_of_life": 1, "mean_cnt": 4.425, "cum_contacts": 4.425, "cum_share": 0.0574, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 2, "mean_cnt": 2.662, "cum_contacts": 7.086, "cum_share": 0.0919, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 3, "mean_cnt": 2.318, "cum_contacts": 9.405, "cum_share": 0.122, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 4, "mean_cnt": 1.954, "cum_contacts": 11.359, "cum_share": 0.1474, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 5, "mean_cnt": 1.8, "cum_contacts": 13.159, "cum_share": 0.1707, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 6, "mean_cnt": 1.806, "cum_contacts": 14.965, "cum_share": 0.1942, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 7, "mean_cnt": 1.721, "cum_contacts": 16.686, "cum_share": 0.2165, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 8, "mean_cnt": 1.807, "cum_contacts": 18.494, "cum_share": 0.24, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 9, "mean_cnt": 1.593, "cum_contacts": 20.087, "cum_share": 0.2606, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 10, "mean_cnt": 1.508, "cum_contacts": 21.595, "cum_share": 0.2802, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 11, "mean_cnt": 1.506, "cum_contacts": 23.102, "cum_share": 0.2998, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 12, "mean_cnt": 1.453, "cum_contacts": 24.554, "cum_share": 0.3186, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 13, "mean_cnt": 1.317, "cum_contacts": 25.871, "cum_share": 0.3357, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 14, "mean_cnt": 1.315, "cum_contacts": 27.185, "cum_share": 0.3527, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 15, "mean_cnt": 1.356, "cum_contacts": 28.541, "cum_share": 0.3703, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 16, "mean_cnt": 1.252, "cum_contacts": 29.794, "cum_share": 0.3866, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 17, "mean_cnt": 1.262, "cum_contacts": 31.056, "cum_share": 0.403, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 18, "mean_cnt": 1.236, "cum_contacts": 32.292, "cum_share": 0.419, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 19, "mean_cnt": 1.297, "cum_contacts": 33.59, "cum_share": 0.4358, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 20, "mean_cnt": 1.336, "cum_contacts": 34.926, "cum_share": 0.4532, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 21, "mean_cnt": 1.31, "cum_contacts": 36.236, "cum_share": 0.4702, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 22, "mean_cnt": 1.212, "cum_contacts": 37.448, "cum_share": 0.4859, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 23, "mean_cnt": 1.162, "cum_contacts": 38.61, "cum_share": 0.501, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 24, "mean_cnt": 1.151, "cum_contacts": 39.761, "cum_share": 0.5159, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 25, "mean_cnt": 0.99, "cum_contacts": 40.751, "cum_share": 0.5288, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 26, "mean_cnt": 1.153, "cum_contacts": 41.904, "cum_share": 0.5437, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 27, "mean_cnt": 1.059, "cum_contacts": 42.963, "cum_share": 0.5575, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 28, "mean_cnt": 1.025, "cum_contacts": 43.988, "cum_share": 0.5708, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 29, "mean_cnt": 1.076, "cum_contacts": 45.064, "cum_share": 0.5847, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 30, "mean_cnt": 0.793, "cum_contacts": 45.857, "cum_share": 0.595, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 31, "mean_cnt": 0.77, "cum_contacts": 46.627, "cum_share": 0.605, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 32, "mean_cnt": 1.186, "cum_contacts": 47.813, "cum_share": 0.6204, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 33, "mean_cnt": 1.106, "cum_contacts": 48.92, "cum_share": 0.6348, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 34, "mean_cnt": 1.187, "cum_contacts": 50.107, "cum_share": 0.6502, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 35, "mean_cnt": 1.24, "cum_contacts": 51.346, "cum_share": 0.6662, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 36, "mean_cnt": 1.407, "cum_contacts": 52.753, "cum_share": 0.6845, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 37, "mean_cnt": 1.245, "cum_contacts": 53.998, "cum_share": 0.7007, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 38, "mean_cnt": 1.131, "cum_contacts": 55.129, "cum_share": 0.7153, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 39, "mean_cnt": 0.994, "cum_contacts": 56.123, "cum_share": 0.7282, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 40, "mean_cnt": 0.98, "cum_contacts": 57.103, "cum_share": 0.7409, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 41, "mean_cnt": 1.05, "cum_contacts": 58.153, "cum_share": 0.7546, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 42, "mean_cnt": 0.95, "cum_contacts": 59.103, "cum_share": 0.7669, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 43, "mean_cnt": 0.852, "cum_contacts": 59.955, "cum_share": 0.778, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 44, "mean_cnt": 0.823, "cum_contacts": 60.778, "cum_share": 0.7886, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 45, "mean_cnt": 0.909, "cum_contacts": 61.687, "cum_share": 0.8004, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 46, "mean_cnt": 1.021, "cum_contacts": 62.708, "cum_share": 0.8137, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 47, "mean_cnt": 1.2, "cum_contacts": 63.908, "cum_share": 0.8292, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 48, "mean_cnt": 0.96, "cum_contacts": 64.868, "cum_share": 0.8417, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 49, "mean_cnt": 1.171, "cum_contacts": 66.039, "cum_share": 0.8569, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 50, "mean_cnt": 1.139, "cum_contacts": 67.178, "cum_share": 0.8717, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 51, "mean_cnt": 0.932, "cum_contacts": 68.111, "cum_share": 0.8838, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 52, "mean_cnt": 0.966, "cum_contacts": 69.076, "cum_share": 0.8963, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 53, "mean_cnt": 0.904, "cum_contacts": 69.98, "cum_share": 0.908, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 54, "mean_cnt": 0.986, "cum_contacts": 70.966, "cum_share": 0.9208, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 55, "mean_cnt": 0.833, "cum_contacts": 71.799, "cum_share": 0.9316, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 56, "mean_cnt": 0.978, "cum_contacts": 72.776, "cum_share": 0.9443, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 57, "mean_cnt": 1.041, "cum_contacts": 73.817, "cum_share": 0.9578, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 58, "mean_cnt": 0.941, "cum_contacts": 74.758, "cum_share": 0.97, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 59, "mean_cnt": 1.111, "cum_contacts": 75.869, "cum_share": 0.9844, "day_to_50pct": 23}, {"segment": "cheap__6_10", "day_of_life": 60, "mean_cnt": 1.199, "cum_contacts": 77.068, "cum_share": 1.0, "day_to_50pct": 23}, {"segment": "high__0_5", "day_of_life": 1, "mean_cnt": 0.669, "cum_contacts": 0.669, "cum_share": 0.0406, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 2, "mean_cnt": 0.461, "cum_contacts": 1.13, "cum_share": 0.0686, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 3, "mean_cnt": 0.407, "cum_contacts": 1.537, "cum_share": 0.0933, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 4, "mean_cnt": 0.334, "cum_contacts": 1.87, "cum_share": 0.1136, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 5, "mean_cnt": 0.312, "cum_contacts": 2.183, "cum_share": 0.1325, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 6, "mean_cnt": 0.306, "cum_contacts": 2.488, "cum_share": 0.1511, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 7, "mean_cnt": 0.298, "cum_contacts": 2.786, "cum_share": 0.1692, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 8, "mean_cnt": 0.3, "cum_contacts": 3.086, "cum_share": 0.1874, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 9, "mean_cnt": 0.286, "cum_contacts": 3.372, "cum_share": 0.2047, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 10, "mean_cnt": 0.266, "cum_contacts": 3.639, "cum_share": 0.2209, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 11, "mean_cnt": 0.246, "cum_contacts": 3.885, "cum_share": 0.2358, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 12, "mean_cnt": 0.244, "cum_contacts": 4.128, "cum_share": 0.2506, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 13, "mean_cnt": 0.264, "cum_contacts": 4.392, "cum_share": 0.2667, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 14, "mean_cnt": 0.258, "cum_contacts": 4.65, "cum_share": 0.2823, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 15, "mean_cnt": 0.259, "cum_contacts": 4.91, "cum_share": 0.2981, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 16, "mean_cnt": 0.253, "cum_contacts": 5.162, "cum_share": 0.3134, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 17, "mean_cnt": 0.245, "cum_contacts": 5.407, "cum_share": 0.3283, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 18, "mean_cnt": 0.237, "cum_contacts": 5.644, "cum_share": 0.3427, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 19, "mean_cnt": 0.238, "cum_contacts": 5.882, "cum_share": 0.3571, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 20, "mean_cnt": 0.241, "cum_contacts": 6.123, "cum_share": 0.3717, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 21, "mean_cnt": 0.25, "cum_contacts": 6.372, "cum_share": 0.3869, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 22, "mean_cnt": 0.253, "cum_contacts": 6.626, "cum_share": 0.4022, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 23, "mean_cnt": 0.246, "cum_contacts": 6.872, "cum_share": 0.4172, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 24, "mean_cnt": 0.231, "cum_contacts": 7.103, "cum_share": 0.4312, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 25, "mean_cnt": 0.238, "cum_contacts": 7.34, "cum_share": 0.4456, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 26, "mean_cnt": 0.235, "cum_contacts": 7.575, "cum_share": 0.4599, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 27, "mean_cnt": 0.239, "cum_contacts": 7.815, "cum_share": 0.4744, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 28, "mean_cnt": 0.23, "cum_contacts": 8.044, "cum_share": 0.4884, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 29, "mean_cnt": 0.255, "cum_contacts": 8.3, "cum_share": 0.5039, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 30, "mean_cnt": 0.239, "cum_contacts": 8.539, "cum_share": 0.5184, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 31, "mean_cnt": 0.257, "cum_contacts": 8.796, "cum_share": 0.534, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 32, "mean_cnt": 0.25, "cum_contacts": 9.046, "cum_share": 0.5492, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 33, "mean_cnt": 0.237, "cum_contacts": 9.283, "cum_share": 0.5636, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 34, "mean_cnt": 0.232, "cum_contacts": 9.516, "cum_share": 0.5777, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 35, "mean_cnt": 0.257, "cum_contacts": 9.772, "cum_share": 0.5933, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 36, "mean_cnt": 0.262, "cum_contacts": 10.035, "cum_share": 0.6092, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 37, "mean_cnt": 0.256, "cum_contacts": 10.291, "cum_share": 0.6247, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 38, "mean_cnt": 0.231, "cum_contacts": 10.522, "cum_share": 0.6388, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 39, "mean_cnt": 0.218, "cum_contacts": 10.74, "cum_share": 0.652, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 40, "mean_cnt": 0.235, "cum_contacts": 10.975, "cum_share": 0.6663, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 41, "mean_cnt": 0.25, "cum_contacts": 11.225, "cum_share": 0.6815, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 42, "mean_cnt": 0.244, "cum_contacts": 11.468, "cum_share": 0.6962, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 43, "mean_cnt": 0.278, "cum_contacts": 11.746, "cum_share": 0.7131, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 44, "mean_cnt": 0.275, "cum_contacts": 12.021, "cum_share": 0.7298, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 45, "mean_cnt": 0.25, "cum_contacts": 12.271, "cum_share": 0.7449, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 46, "mean_cnt": 0.268, "cum_contacts": 12.538, "cum_share": 0.7612, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 47, "mean_cnt": 0.243, "cum_contacts": 12.781, "cum_share": 0.776, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 48, "mean_cnt": 0.285, "cum_contacts": 13.066, "cum_share": 0.7933, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 49, "mean_cnt": 0.275, "cum_contacts": 13.342, "cum_share": 0.81, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 50, "mean_cnt": 0.263, "cum_contacts": 13.605, "cum_share": 0.8259, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 51, "mean_cnt": 0.302, "cum_contacts": 13.906, "cum_share": 0.8443, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 52, "mean_cnt": 0.27, "cum_contacts": 14.176, "cum_share": 0.8606, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 53, "mean_cnt": 0.277, "cum_contacts": 14.453, "cum_share": 0.8774, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 54, "mean_cnt": 0.295, "cum_contacts": 14.748, "cum_share": 0.8953, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 55, "mean_cnt": 0.276, "cum_contacts": 15.023, "cum_share": 0.9121, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 56, "mean_cnt": 0.283, "cum_contacts": 15.306, "cum_share": 0.9292, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 57, "mean_cnt": 0.289, "cum_contacts": 15.595, "cum_share": 0.9468, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 58, "mean_cnt": 0.299, "cum_contacts": 15.894, "cum_share": 0.9649, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 59, "mean_cnt": 0.286, "cum_contacts": 16.18, "cum_share": 0.9823, "day_to_50pct": 29}, {"segment": "high__0_5", "day_of_life": 60, "mean_cnt": 0.291, "cum_contacts": 16.472, "cum_share": 1.0, "day_to_50pct": 29}, {"segment": "overpriced__0_5", "day_of_life": 1, "mean_cnt": 0.565, "cum_contacts": 0.565, "cum_share": 0.0391, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 2, "mean_cnt": 0.379, "cum_contacts": 0.944, "cum_share": 0.0654, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 3, "mean_cnt": 0.366, "cum_contacts": 1.31, "cum_share": 0.0907, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 4, "mean_cnt": 0.284, "cum_contacts": 1.593, "cum_share": 0.1104, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 5, "mean_cnt": 0.275, "cum_contacts": 1.868, "cum_share": 0.1294, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 6, "mean_cnt": 0.265, "cum_contacts": 2.134, "cum_share": 0.1478, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 7, "mean_cnt": 0.261, "cum_contacts": 2.394, "cum_share": 0.1658, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 8, "mean_cnt": 0.25, "cum_contacts": 2.645, "cum_share": 0.1832, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 9, "mean_cnt": 0.242, "cum_contacts": 2.887, "cum_share": 0.1999, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 10, "mean_cnt": 0.228, "cum_contacts": 3.115, "cum_share": 0.2157, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 11, "mean_cnt": 0.231, "cum_contacts": 3.345, "cum_share": 0.2317, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 12, "mean_cnt": 0.219, "cum_contacts": 3.565, "cum_share": 0.2469, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 13, "mean_cnt": 0.232, "cum_contacts": 3.796, "cum_share": 0.2629, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 14, "mean_cnt": 0.231, "cum_contacts": 4.028, "cum_share": 0.2789, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 15, "mean_cnt": 0.203, "cum_contacts": 4.231, "cum_share": 0.293, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 16, "mean_cnt": 0.218, "cum_contacts": 4.449, "cum_share": 0.3081, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 17, "mean_cnt": 0.202, "cum_contacts": 4.65, "cum_share": 0.3221, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 18, "mean_cnt": 0.215, "cum_contacts": 4.866, "cum_share": 0.337, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 19, "mean_cnt": 0.202, "cum_contacts": 5.067, "cum_share": 0.3509, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 20, "mean_cnt": 0.207, "cum_contacts": 5.274, "cum_share": 0.3652, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 21, "mean_cnt": 0.214, "cum_contacts": 5.488, "cum_share": 0.38, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 22, "mean_cnt": 0.208, "cum_contacts": 5.696, "cum_share": 0.3945, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 23, "mean_cnt": 0.205, "cum_contacts": 5.901, "cum_share": 0.4087, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 24, "mean_cnt": 0.204, "cum_contacts": 6.105, "cum_share": 0.4228, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 25, "mean_cnt": 0.224, "cum_contacts": 6.329, "cum_share": 0.4383, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 26, "mean_cnt": 0.21, "cum_contacts": 6.539, "cum_share": 0.4529, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 27, "mean_cnt": 0.222, "cum_contacts": 6.761, "cum_share": 0.4683, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 28, "mean_cnt": 0.232, "cum_contacts": 6.993, "cum_share": 0.4843, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 29, "mean_cnt": 0.215, "cum_contacts": 7.208, "cum_share": 0.4992, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 30, "mean_cnt": 0.201, "cum_contacts": 7.409, "cum_share": 0.5131, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 31, "mean_cnt": 0.193, "cum_contacts": 7.602, "cum_share": 0.5265, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 32, "mean_cnt": 0.232, "cum_contacts": 7.835, "cum_share": 0.5426, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 33, "mean_cnt": 0.204, "cum_contacts": 8.039, "cum_share": 0.5567, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 34, "mean_cnt": 0.221, "cum_contacts": 8.26, "cum_share": 0.572, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 35, "mean_cnt": 0.234, "cum_contacts": 8.494, "cum_share": 0.5883, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 36, "mean_cnt": 0.222, "cum_contacts": 8.716, "cum_share": 0.6036, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 37, "mean_cnt": 0.235, "cum_contacts": 8.951, "cum_share": 0.6199, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 38, "mean_cnt": 0.233, "cum_contacts": 9.184, "cum_share": 0.636, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 39, "mean_cnt": 0.228, "cum_contacts": 9.412, "cum_share": 0.6518, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 40, "mean_cnt": 0.241, "cum_contacts": 9.653, "cum_share": 0.6685, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 41, "mean_cnt": 0.225, "cum_contacts": 9.878, "cum_share": 0.6841, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 42, "mean_cnt": 0.249, "cum_contacts": 10.127, "cum_share": 0.7014, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 43, "mean_cnt": 0.233, "cum_contacts": 10.36, "cum_share": 0.7175, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 44, "mean_cnt": 0.239, "cum_contacts": 10.6, "cum_share": 0.7341, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 45, "mean_cnt": 0.237, "cum_contacts": 10.837, "cum_share": 0.7505, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 46, "mean_cnt": 0.224, "cum_contacts": 11.061, "cum_share": 0.7661, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 47, "mean_cnt": 0.229, "cum_contacts": 11.291, "cum_share": 0.7819, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 48, "mean_cnt": 0.256, "cum_contacts": 11.547, "cum_share": 0.7997, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 49, "mean_cnt": 0.258, "cum_contacts": 11.805, "cum_share": 0.8176, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 50, "mean_cnt": 0.24, "cum_contacts": 12.045, "cum_share": 0.8342, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 51, "mean_cnt": 0.211, "cum_contacts": 12.256, "cum_share": 0.8488, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 52, "mean_cnt": 0.222, "cum_contacts": 12.478, "cum_share": 0.8642, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 53, "mean_cnt": 0.228, "cum_contacts": 12.706, "cum_share": 0.88, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 54, "mean_cnt": 0.251, "cum_contacts": 12.957, "cum_share": 0.8974, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 55, "mean_cnt": 0.232, "cum_contacts": 13.19, "cum_share": 0.9134, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 56, "mean_cnt": 0.213, "cum_contacts": 13.402, "cum_share": 0.9282, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 57, "mean_cnt": 0.24, "cum_contacts": 13.642, "cum_share": 0.9448, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 58, "mean_cnt": 0.247, "cum_contacts": 13.89, "cum_share": 0.9619, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 59, "mean_cnt": 0.239, "cum_contacts": 14.128, "cum_share": 0.9784, "day_to_50pct": 30}, {"segment": "overpriced__0_5", "day_of_life": 60, "mean_cnt": 0.311, "cum_contacts": 14.439, "cum_share": 1.0, "day_to_50pct": 30}, {"segment": "overpriced__6_10", "day_of_life": 1, "mean_cnt": 0.759, "cum_contacts": 0.759, "cum_share": 0.0394, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 2, "mean_cnt": 0.518, "cum_contacts": 1.277, "cum_share": 0.0662, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 3, "mean_cnt": 0.465, "cum_contacts": 1.742, "cum_share": 0.0903, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 4, "mean_cnt": 0.394, "cum_contacts": 2.136, "cum_share": 0.1108, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 5, "mean_cnt": 0.369, "cum_contacts": 2.505, "cum_share": 0.1299, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 6, "mean_cnt": 0.363, "cum_contacts": 2.867, "cum_share": 0.1487, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 7, "mean_cnt": 0.357, "cum_contacts": 3.224, "cum_share": 0.1672, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 8, "mean_cnt": 0.357, "cum_contacts": 3.581, "cum_share": 0.1857, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 9, "mean_cnt": 0.327, "cum_contacts": 3.908, "cum_share": 0.2027, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 10, "mean_cnt": 0.316, "cum_contacts": 4.224, "cum_share": 0.2191, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 11, "mean_cnt": 0.322, "cum_contacts": 4.546, "cum_share": 0.2357, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 12, "mean_cnt": 0.297, "cum_contacts": 4.842, "cum_share": 0.2511, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 13, "mean_cnt": 0.31, "cum_contacts": 5.152, "cum_share": 0.2672, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 14, "mean_cnt": 0.319, "cum_contacts": 5.472, "cum_share": 0.2838, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 15, "mean_cnt": 0.309, "cum_contacts": 5.78, "cum_share": 0.2998, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 16, "mean_cnt": 0.302, "cum_contacts": 6.083, "cum_share": 0.3154, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 17, "mean_cnt": 0.299, "cum_contacts": 6.382, "cum_share": 0.3309, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 18, "mean_cnt": 0.282, "cum_contacts": 6.664, "cum_share": 0.3456, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 19, "mean_cnt": 0.27, "cum_contacts": 6.934, "cum_share": 0.3596, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 20, "mean_cnt": 0.29, "cum_contacts": 7.223, "cum_share": 0.3746, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 21, "mean_cnt": 0.291, "cum_contacts": 7.515, "cum_share": 0.3897, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 22, "mean_cnt": 0.296, "cum_contacts": 7.811, "cum_share": 0.4051, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 23, "mean_cnt": 0.272, "cum_contacts": 8.083, "cum_share": 0.4192, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 24, "mean_cnt": 0.274, "cum_contacts": 8.357, "cum_share": 0.4334, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 25, "mean_cnt": 0.273, "cum_contacts": 8.63, "cum_share": 0.4475, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 26, "mean_cnt": 0.282, "cum_contacts": 8.912, "cum_share": 0.4621, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 27, "mean_cnt": 0.266, "cum_contacts": 9.178, "cum_share": 0.4759, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 28, "mean_cnt": 0.271, "cum_contacts": 9.449, "cum_share": 0.49, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 29, "mean_cnt": 0.281, "cum_contacts": 9.73, "cum_share": 0.5046, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 30, "mean_cnt": 0.253, "cum_contacts": 9.982, "cum_share": 0.5177, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 31, "mean_cnt": 0.273, "cum_contacts": 10.255, "cum_share": 0.5318, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 32, "mean_cnt": 0.313, "cum_contacts": 10.568, "cum_share": 0.5481, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 33, "mean_cnt": 0.318, "cum_contacts": 10.887, "cum_share": 0.5646, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 34, "mean_cnt": 0.293, "cum_contacts": 11.18, "cum_share": 0.5798, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 35, "mean_cnt": 0.291, "cum_contacts": 11.471, "cum_share": 0.5949, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 36, "mean_cnt": 0.309, "cum_contacts": 11.78, "cum_share": 0.6109, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 37, "mean_cnt": 0.298, "cum_contacts": 12.078, "cum_share": 0.6263, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 38, "mean_cnt": 0.293, "cum_contacts": 12.371, "cum_share": 0.6415, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 39, "mean_cnt": 0.291, "cum_contacts": 12.662, "cum_share": 0.6566, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 40, "mean_cnt": 0.294, "cum_contacts": 12.955, "cum_share": 0.6718, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 41, "mean_cnt": 0.306, "cum_contacts": 13.261, "cum_share": 0.6877, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 42, "mean_cnt": 0.306, "cum_contacts": 13.567, "cum_share": 0.7036, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 43, "mean_cnt": 0.328, "cum_contacts": 13.894, "cum_share": 0.7205, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 44, "mean_cnt": 0.32, "cum_contacts": 14.214, "cum_share": 0.7371, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 45, "mean_cnt": 0.3, "cum_contacts": 14.514, "cum_share": 0.7527, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 46, "mean_cnt": 0.29, "cum_contacts": 14.803, "cum_share": 0.7677, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 47, "mean_cnt": 0.313, "cum_contacts": 15.116, "cum_share": 0.7839, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 48, "mean_cnt": 0.328, "cum_contacts": 15.443, "cum_share": 0.8009, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 49, "mean_cnt": 0.298, "cum_contacts": 15.741, "cum_share": 0.8163, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 50, "mean_cnt": 0.317, "cum_contacts": 16.058, "cum_share": 0.8327, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 51, "mean_cnt": 0.303, "cum_contacts": 16.361, "cum_share": 0.8485, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 52, "mean_cnt": 0.32, "cum_contacts": 16.681, "cum_share": 0.8651, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 53, "mean_cnt": 0.326, "cum_contacts": 17.007, "cum_share": 0.882, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 54, "mean_cnt": 0.321, "cum_contacts": 17.328, "cum_share": 0.8986, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 55, "mean_cnt": 0.309, "cum_contacts": 17.637, "cum_share": 0.9146, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 56, "mean_cnt": 0.314, "cum_contacts": 17.951, "cum_share": 0.9309, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 57, "mean_cnt": 0.328, "cum_contacts": 18.278, "cum_share": 0.9479, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 58, "mean_cnt": 0.341, "cum_contacts": 18.62, "cum_share": 0.9656, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 59, "mean_cnt": 0.322, "cum_contacts": 18.942, "cum_share": 0.9823, "day_to_50pct": 29}, {"segment": "overpriced__6_10", "day_of_life": 60, "mean_cnt": 0.341, "cum_contacts": 19.283, "cum_share": 1.0, "day_to_50pct": 29}], "regionSummary": [{"region_group": "Краснодарский край", "count": 18405, "mean": 17.11, "median": 8.0}, {"region_group": "Московская область", "count": 23184, "mean": 20.34, "median": 8.0}, {"region_group": "Ростовская область", "count": 11298, "mean": 16.12, "median": 7.0}, {"region_group": "other", "count": 228500, "mean": 15.04, "median": 6.0}, {"region_group": "Санкт-Петербург", "count": 18318, "mean": 14.92, "median": 6.0}, {"region_group": "Москва", "count": 29753, "mean": 16.23, "median": 5.0}, {"region_group": "Татарстан", "count": 14225, "mean": 13.61, "median": 5.0}], "brandSummary": [{"brand": "ГАЗ", "count": 8092, "mean": 19.16, "median": 10.0}, {"brand": "Mercedes-Benz", "count": 8651, "mean": 21.03, "median": 9.0}, {"brand": "ВАЗ (LADA)", "count": 89418, "mean": 19.02, "median": 8.0}, {"brand": "BMW", "count": 8847, "mean": 16.32, "median": 7.0}, {"brand": "Mazda", "count": 7167, "mean": 15.77, "median": 7.0}, {"brand": "Chevrolet", "count": 14526, "mean": 14.84, "median": 6.0}, {"brand": "Ford", "count": 13803, "mean": 14.36, "median": 6.0}, {"brand": "Mitsubishi", "count": 8587, "mean": 14.44, "median": 6.0}, {"brand": "Opel", "count": 7856, "mean": 14.41, "median": 6.0}, {"brand": "Toyota", "count": 19214, "mean": 15.11, "median": 6.0}, {"brand": "Volkswagen", "count": 16069, "mean": 15.57, "median": 6.0}, {"brand": "Hyundai", "count": 22235, "mean": 13.78, "median": 5.0}], "examples": [{"segment": "cheap__11_15", "brand": "ВАЗ (LADA)", "model": "2114 Samara", "region": "Татарстан", "ads": 68, "mean_year": 2011, "mean_price": 182269.0, "mean_imv": 214487.0, "mean_contacts": 32.1, "vas_day": 6, "drop_pct": 0.519}, {"segment": "cheap__16_plus", "brand": "ВАЗ (LADA)", "model": "2107", "region": "Краснодарский край", "ads": 77, "mean_year": 2003, "mean_price": 91388.0, "mean_imv": 117484.0, "mean_contacts": 24.2, "vas_day": 4, "drop_pct": 0.513}, {"segment": "market__16_plus", "brand": "Hyundai", "model": "Accent", "region": "Ростовская область", "ads": 46, "mean_year": 2006, "mean_price": 404239.0, "mean_imv": 400598.0, "mean_contacts": 37.8, "vas_day": 6, "drop_pct": 0.607}, {"segment": "overpriced__0_5", "brand": "ВАЗ (LADA)", "model": "Vesta", "region": "Дагестан", "ads": 140, "mean_year": 2021, "mean_price": 1258756.0, "mean_imv": 1024016.0, "mean_contacts": 13.0, "vas_day": 10, "drop_pct": 0.501}], "priceSegmentSummary": [{"price_segment": "cheap", "count": 50549, "mean": 26.95, "median": 12.0}, {"price_segment": "market", "count": 62907, "mean": 16.0, "median": 7.0}, {"price_segment": "high", "count": 87171, "mean": 13.01, "median": 5.0}, {"price_segment": "overpriced", "count": 143056, "mean": 12.95, "median": 6.0}], "sensitivity": [{"segment": "cheap__0_5", "vas_day_40pct": 10.0, "vas_day_50pct": 6.0, "vas_day_60pct": 4.0, "spread_days": 6.0}, {"segment": "cheap__11_15", "vas_day_40pct": 11.0, "vas_day_50pct": 6.0, "vas_day_60pct": 4.0, "spread_days": 7.0}, {"segment": "cheap__16_plus", "vas_day_40pct": 9.0, "vas_day_50pct": 5.0, "vas_day_60pct": 4.0, "spread_days": 5.0}, {"segment": "cheap__6_10", "vas_day_40pct": 13.0, "vas_day_50pct": 8.0, "vas_day_60pct": 4.0, "spread_days": 9.0}, {"segment": "high__0_5", "vas_day_40pct": null, "vas_day_50pct": 10.0, "vas_day_60pct": 5.0, "spread_days": 5.0}, {"segment": "high__11_15", "vas_day_40pct": 20.0, "vas_day_50pct": 9.0, "vas_day_60pct": 5.0, "spread_days": 15.0}, {"segment": "high__16_plus", "vas_day_40pct": 16.0, "vas_day_50pct": 8.0, "vas_day_60pct": 5.0, "spread_days": 11.0}, {"segment": "high__6_10", "vas_day_40pct": null, "vas_day_50pct": 8.0, "vas_day_60pct": 5.0, "spread_days": 3.0}, {"segment": "market__0_5", "vas_day_40pct": 29.0, "vas_day_50pct": 8.0, "vas_day_60pct": 5.0, "spread_days": 24.0}, {"segment": "market__11_15", "vas_day_40pct": 16.0, "vas_day_50pct": 8.0, "vas_day_60pct": 5.0, "spread_days": 11.0}, {"segment": "market__16_plus", "vas_day_40pct": 13.0, "vas_day_50pct": 8.0, "vas_day_60pct": 5.0, "spread_days": 8.0}, {"segment": "market__6_10", "vas_day_40pct": 15.0, "vas_day_50pct": 8.0, "vas_day_60pct": 5.0, "spread_days": 10.0}, {"segment": "overpriced__0_5", "vas_day_40pct": null, "vas_day_50pct": 10.0, "vas_day_60pct": 5.0, "spread_days": 5.0}, {"segment": "overpriced__11_15", "vas_day_40pct": 29.0, "vas_day_50pct": 11.0, "vas_day_60pct": 6.0, "spread_days": 23.0}, {"segment": "overpriced__16_plus", "vas_day_40pct": 18.0, "vas_day_50pct": 8.0, "vas_day_60pct": 5.0, "spread_days": 13.0}, {"segment": "overpriced__6_10", "vas_day_40pct": null, "vas_day_50pct": 11.0, "vas_day_60pct": 5.0, "spread_days": 6.0}]};
+
+    const SEGMENT_LABELS = {
+      cheap__16_plus: "Ниже рынка, старше 15 лет",
+      cheap__11_15: "Ниже рынка, 11–15 лет",
+      cheap__6_10: "Ниже рынка, 6–10 лет",
+      cheap__0_5: "Ниже рынка, 0–5 лет",
+      market__16_plus: "Около рынка, старше 15 лет",
+      market__11_15: "Около рынка, 11–15 лет",
+      market__6_10: "Около рынка, 6–10 лет",
+      market__0_5: "Около рынка, 0–5 лет",
+      high__16_plus: "Немного выше рынка, старше 15 лет",
+      high__11_15: "Немного выше рынка, 11–15 лет",
+      high__6_10: "Немного выше рынка, 6–10 лет",
+      high__0_5: "Немного выше рынка, 0–5 лет",
+      overpriced__16_plus: "Сильно выше рынка, старше 15 лет",
+      overpriced__11_15: "Сильно выше рынка, 11–15 лет",
+      overpriced__6_10: "Сильно выше рынка, 6–10 лет",
+      overpriced__0_5: "Сильно выше рынка, 0–5 лет"
+    };
+
+    const PRICE_LABELS = {
+      cheap: "Ниже рынка",
+      market: "Около рынка",
+      high: "Немного выше",
+      overpriced: "Сильно выше"
+    };
+
+    const AGE_LABELS = {
+      "0_5": "0–5 лет",
+      "6_10": "6–10 лет",
+      "11_15": "11–15 лет",
+      "16_plus": "Старше 15 лет"
+    };
+
+    const PROFILE_LABELS = {
+      steady_demand: "Длинный устойчивый спрос",
+      flash_sale: "Быстрый старт",
+      late_peak: "Поздний отклик",
+      low_demand: "Слабый спрос"
+    };
+
+    const PROFILE_COLORS = {
+      steady_demand: "#1e5c4b",
+      flash_sale: "#7d4f97",
+      late_peak: "#b76a2a",
+      low_demand: "#6e6e6e"
+    };
+
+    const REC_COLORS = {
+      "Подключать рано": "#2f6b4f",
+      "Подключать позже": "#5877a8",
+      "Тестировать выборочно": "#a36b16",
+      "Сначала корректировать цену": "#92423d"
+    };
+
+    const state = {
+      recommendation: "all",
+      price: "all",
+      age: "all",
+      selectedSegment: "cheap__16_plus"
+    };
+
+    const tooltip = document.getElementById("tooltip");
+
+    function fmtNumber(value, digits = 1) {
+      if (value === null || value === undefined || Number.isNaN(value)) return "—";
+      return Number(value).toLocaleString("ru-RU", {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      });
+    }
+
+    function fmtInt(value) {
+      if (value === null || value === undefined || Number.isNaN(value)) return "—";
+      return Math.round(value).toLocaleString("ru-RU");
+    }
+
+    function fmtMoney(value) {
+      if (value === null || value === undefined || Number.isNaN(value)) return "—";
+      return Number(value).toLocaleString("ru-RU", { maximumFractionDigits: 0 }) + " ₽";
+    }
+
+    function fmtPct(value, digits = 1) {
+      if (value === null || value === undefined || Number.isNaN(value)) return "—";
+      return (Number(value) * 100).toLocaleString("ru-RU", {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      }) + "%";
+    }
+
+    function humanizeSegment(segment) {
+      return SEGMENT_LABELS[segment] || segment;
+    }
+
+    function joinSegments() {
+      const vasMap = new Map(DATA.vasSummary.map((row) => [row.segment, row]));
+      const sensitivityMap = new Map(DATA.sensitivity.map((row) => [row.segment, row]));
+      return DATA.segmentSummary.map((row) => ({
+        ...row,
+        ...(vasMap.get(row.segment) || {}),
+        ...(sensitivityMap.get(row.segment) || {})
+      }));
+    }
+
+    function filteredSegments() {
+      return joinSegments().filter((row) => {
+        if (state.recommendation !== "all" && row.recommendation !== state.recommendation) return false;
+        if (state.price !== "all" && row.price_segment !== state.price) return false;
+        if (state.age !== "all" && row.age_segment !== state.age) return false;
+        return true;
+      });
+    }
+
+    function ensureSelectedSegment(rows) {
+      if (!rows.length) return;
+      if (!rows.find((row) => row.segment === state.selectedSegment)) {
+        state.selectedSegment = rows[0].segment;
+      }
+    }
+
+    function selectedRow() {
+      return joinSegments().find((row) => row.segment === state.selectedSegment);
+    }
+
+    function recommendationText(row) {
+      if (!row) return "";
+      if (row.recommendation === "Подключать рано") {
+        return "Сегмент получает сильный ранний импульс. Продвижение стоит включать вскоре после первой волны спроса, пока оффер остаётся конкурентным.";
+      }
+      if (row.recommendation === "Подключать позже") {
+        return "Спрос у сегмента длиннее. Лучше дать объявлению собрать органику и подключать продвижение после заметного затухания интереса.";
+      }
+      if (row.recommendation === "Сначала корректировать цену") {
+        return "У сегмента слабый старт и низкий ожидаемый эффект от VAS. Сначала нужно вернуть цену ближе к рынку, иначе продвижение будет лечить симптом, а не причину.";
+      }
+      return "Сегмент неоднозначный: правило требует выборочного теста, а не жёсткого автоматического решения.";
+    }
+
+    function populateFilters() {
+      const recommendation = document.getElementById("filterRecommendation");
+      const price = document.getElementById("filterPrice");
+      const age = document.getElementById("filterAge");
+
+      recommendation.innerHTML = [
+        '<option value="all">Все рекомендации</option>',
+        ...Object.keys(REC_COLORS).map((value) => `<option value="${value}">${value}</option>`)
+      ].join("");
+
+      price.innerHTML = [
+        '<option value="all">Все ценовые слои</option>',
+        ...Object.entries(PRICE_LABELS).map(([value, label]) => `<option value="${value}">${label}</option>`)
+      ].join("");
+
+      age.innerHTML = [
+        '<option value="all">Все возрастные слои</option>',
+        ...Object.entries(AGE_LABELS).map(([value, label]) => `<option value="${value}">${label}</option>`)
+      ].join("");
+
+      recommendation.value = state.recommendation;
+      price.value = state.price;
+      age.value = state.age;
+
+      recommendation.addEventListener("change", (event) => {
+        state.recommendation = event.target.value;
+        render();
+      });
+      price.addEventListener("change", (event) => {
+        state.price = event.target.value;
+        render();
+      });
+      age.addEventListener("change", (event) => {
+        state.age = event.target.value;
+        render();
+      });
+    }
+
+    function renderKpis(rows) {
+      const target = document.getElementById("kpis");
+      if (!rows.length) {
+        target.innerHTML = "";
+        return;
+      }
+      const avgContacts = rows.reduce((sum, row) => sum + Number(row.mean_contacts), 0) / rows.length;
+      const avgSold = rows.reduce((sum, row) => sum + Number(row.sold_share), 0) / rows.length;
+      const earlyCount = rows.filter((row) => row.recommendation === "Подключать рано").length;
+      const ads = rows.reduce((sum, row) => sum + Number(row.ads), 0);
+      target.innerHTML = `
+        <article class="kpi">
+          <div class="value">${fmtInt(rows.length)}</div>
+          <div class="label">Сегментов в текущем срезе</div>
+        </article>
+        <article class="kpi">
+          <div class="value">${fmtNumber(avgContacts, 1)}</div>
+          <div class="label">Среднее число контактов</div>
+        </article>
+        <article class="kpi">
+          <div class="value">${fmtPct(avgSold, 1)}</div>
+          <div class="label">Средняя доля продаж на Авито</div>
+        </article>
+        <article class="kpi">
+          <div class="value">${fmtInt(ads)}</div>
+          <div class="label">Объявлений в срезе / ранних рекомендаций: ${earlyCount}</div>
+        </article>
+      `;
+    }
+
+    function chartFrame(width, height, content) {
+      return `<svg viewBox="0 0 ${width} ${height}" width="100%" height="100%" role="img">${content}</svg>`;
+    }
+
+    function linearScale(domainMin, domainMax, rangeMin, rangeMax, value) {
+      if (domainMax === domainMin) return (rangeMin + rangeMax) / 2;
+      const ratio = (value - domainMin) / (domainMax - domainMin);
+      return rangeMin + ratio * (rangeMax - rangeMin);
+    }
+
+    function renderScatter(rows) {
+      const target = document.getElementById("scatterChart");
+      if (!rows.length) {
+        target.innerHTML = "<p>Нет данных для выбранного фильтра.</p>";
+        return;
+      }
+
+      const width = 820;
+      const height = 420;
+      const margin = { top: 18, right: 18, bottom: 46, left: 54 };
+      const xs = rows.map((row) => Number(row.mean_price_to_imv));
+      const ys = rows.map((row) => Number(row.mean_contacts));
+      const ads = rows.map((row) => Number(row.ads));
+      const xMin = Math.min(...xs) - 0.05;
+      const xMax = Math.max(...xs) + 0.05;
+      const yMin = 0;
+      const yMax = Math.max(...ys) * 1.08;
+      const rMin = Math.min(...ads);
+      const rMax = Math.max(...ads);
+
+      let content = `
+        <rect x="0" y="0" width="${width}" height="${height}" fill="transparent"></rect>
+        <line x1="${margin.left}" y1="${height - margin.bottom}" x2="${width - margin.right}" y2="${height - margin.bottom}" stroke="#cfc5b9"></line>
+        <line x1="${margin.left}" y1="${margin.top}" x2="${margin.left}" y2="${height - margin.bottom}" stroke="#cfc5b9"></line>
+      `;
+
+      const xTicks = 5;
+      const yTicks = 5;
+      for (let i = 0; i <= xTicks; i += 1) {
+        const value = xMin + ((xMax - xMin) / xTicks) * i;
+        const x = linearScale(xMin, xMax, margin.left, width - margin.right, value);
+        content += `<line x1="${x}" y1="${margin.top}" x2="${x}" y2="${height - margin.bottom}" stroke="rgba(0,0,0,0.06)"></line>`;
+        content += `<text class="axis" x="${x}" y="${height - 16}" text-anchor="middle">${fmtNumber(value, 2)}</text>`;
+      }
+      for (let i = 0; i <= yTicks; i += 1) {
+        const value = yMin + ((yMax - yMin) / yTicks) * i;
+        const y = linearScale(yMin, yMax, height - margin.bottom, margin.top, value);
+        content += `<line x1="${margin.left}" y1="${y}" x2="${width - margin.right}" y2="${y}" stroke="rgba(0,0,0,0.06)"></line>`;
+        content += `<text class="axis" x="${margin.left - 8}" y="${y + 4}" text-anchor="end">${fmtNumber(value, 0)}</text>`;
+      }
+
+      rows.forEach((row) => {
+        const x = linearScale(xMin, xMax, margin.left, width - margin.right, Number(row.mean_price_to_imv));
+        const y = linearScale(yMin, yMax, height - margin.bottom, margin.top, Number(row.mean_contacts));
+        const r = linearScale(rMin, rMax, 7, 26, Number(row.ads));
+        const stroke = row.segment === state.selectedSegment ? "#111" : "rgba(0,0,0,0.22)";
+        const strokeWidth = row.segment === state.selectedSegment ? 2.5 : 1;
+        const fill = REC_COLORS[row.recommendation] || "#777";
+        content += `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" fill-opacity="0.82" stroke="${stroke}" stroke-width="${strokeWidth}" data-segment="${row.segment}" data-tooltip="${humanizeSegment(row.segment)} • ${row.recommendation} • ${fmtNumber(row.mean_contacts, 1)} контакта"></circle>`;
+      });
+
+      content += `<text class="axis" x="${(width + margin.left - margin.right) / 2}" y="${height - 2}" text-anchor="middle">Цена / IMV</text>`;
+      content += `<text class="axis" transform="translate(16 ${(height + margin.top - margin.bottom) / 2}) rotate(-90)" text-anchor="middle">Среднее число контактов</text>`;
+      target.innerHTML = chartFrame(width, height, content);
+      bindInteractiveMarks(target);
+    }
+
+    function renderHorizontalBars(targetId, rows, valueKey, labelKey, formatter, colorFn) {
+      const target = document.getElementById(targetId);
+      if (!rows.length) {
+        target.innerHTML = "<p>Нет данных.</p>";
+        return;
+      }
+      const width = 620;
+      const barHeight = 28;
+      const gap = 12;
+      const margin = { top: 12, right: 60, bottom: 10, left: 170 };
+      const height = margin.top + margin.bottom + rows.length * (barHeight + gap);
+      const maxVal = Math.max(...rows.map((row) => Number(row[valueKey])));
+      let content = `<rect x="0" y="0" width="${width}" height="${height}" fill="transparent"></rect>`;
+      rows.forEach((row, index) => {
+        const y = margin.top + index * (barHeight + gap);
+        const value = Number(row[valueKey]);
+        const w = linearScale(0, maxVal, 0, width - margin.left - margin.right, value);
+        const label = formatter ? formatter(row[labelKey]) : row[labelKey];
+        const fill = colorFn ? colorFn(row) : "#5877a8";
+        content += `<text class="axis" x="${margin.left - 12}" y="${y + 18}" text-anchor="end">${label}</text>`;
+        content += `<rect x="${margin.left}" y="${y}" width="${w}" height="${barHeight}" fill="${fill}" rx="0"></rect>`;
+        content += `<text class="axis" x="${margin.left + w + 8}" y="${y + 18}">${fmtNumber(value, 1)}</text>`;
+      });
+      target.innerHTML = chartFrame(width, height, content);
+    }
+
+    function renderSegmentBars(rows) {
+      const top = [...rows]
+        .sort((a, b) => Number(b.mean_contacts) - Number(a.mean_contacts))
+        .slice(0, 10);
+      renderHorizontalBars(
+        "segmentBars",
+        top,
+        "mean_contacts",
+        "segment",
+        humanizeSegment,
+        (row) => REC_COLORS[row.recommendation] || "#5877a8"
+      );
+    }
+
+    function renderSimpleBars(targetId, rows, valueKey, labelKey, formatter, color) {
+      renderHorizontalBars(targetId, rows, valueKey, labelKey, formatter, () => color);
+    }
+
+    function linePath(points) {
+      return points.map((point, index) => `${index === 0 ? "M" : "L"} ${point[0]} ${point[1]}`).join(" ");
+    }
+
+    function renderMultiLine(targetId, groupedRows, config) {
+      const target = document.getElementById(targetId);
+      const width = config.width || 720;
+      const height = config.height || 360;
+      const margin = { top: 16, right: 18, bottom: 34, left: 44 };
+      const xValues = groupedRows.flatMap((row) => row.values.map((value) => Number(value.x)));
+      const yValues = groupedRows.flatMap((row) => row.values.map((value) => Number(value.y)));
+      const xMin = Math.min(...xValues);
+      const xMax = Math.max(...xValues);
+      const yMin = config.yMin ?? 0;
+      const yMax = config.yMax ?? Math.max(...yValues) * 1.05;
+
+      let content = `
+        <rect x="0" y="0" width="${width}" height="${height}" fill="transparent"></rect>
+        <line x1="${margin.left}" y1="${height - margin.bottom}" x2="${width - margin.right}" y2="${height - margin.bottom}" stroke="#cfc5b9"></line>
+        <line x1="${margin.left}" y1="${margin.top}" x2="${margin.left}" y2="${height - margin.bottom}" stroke="#cfc5b9"></line>
+      `;
+
+      const yTicks = 5;
+      for (let i = 0; i <= yTicks; i += 1) {
+        const value = yMin + ((yMax - yMin) / yTicks) * i;
+        const y = linearScale(yMin, yMax, height - margin.bottom, margin.top, value);
+        content += `<line x1="${margin.left}" y1="${y}" x2="${width - margin.right}" y2="${y}" stroke="rgba(0,0,0,0.06)"></line>`;
+        content += `<text class="axis" x="${margin.left - 8}" y="${y + 4}" text-anchor="end">${config.yFormat ? config.yFormat(value) : fmtNumber(value, 1)}</text>`;
+      }
+
+      const xTicks = 6;
+      for (let i = 0; i <= xTicks; i += 1) {
+        const value = xMin + ((xMax - xMin) / xTicks) * i;
+        const x = linearScale(xMin, xMax, margin.left, width - margin.right, value);
+        content += `<text class="axis" x="${x}" y="${height - 10}" text-anchor="middle">${fmtNumber(value, 0)}</text>`;
+      }
+
+      groupedRows.forEach((series) => {
+        const points = series.values.map((value) => [
+          linearScale(xMin, xMax, margin.left, width - margin.right, Number(value.x)),
+          linearScale(yMin, yMax, height - margin.bottom, margin.top, Number(value.y))
+        ]);
+        const dash = series.dashed ? ' stroke-dasharray="8 6"' : "";
+        content += `<path d="${linePath(points)}" fill="none" stroke="${series.color}" stroke-width="3"${dash}></path>`;
+      });
+
+      content += `<text class="axis" x="${(width + margin.left - margin.right) / 2}" y="${height - 2}" text-anchor="middle">${config.xLabel}</text>`;
+      content += `<text class="axis" transform="translate(16 ${(height + margin.top - margin.bottom) / 2}) rotate(-90)" text-anchor="middle">${config.yLabel}</text>`;
+      target.innerHTML = chartFrame(width, height, content);
+    }
+
+    function renderProfileCurves() {
+      const grouped = Object.entries(PROFILE_LABELS).map(([profile, label]) => ({
+        name: label,
+        color: PROFILE_COLORS[profile],
+        values: DATA.profileCurves
+          .filter((row) => row.profile === profile)
+          .map((row) => ({ x: row.day_of_life, y: row.smoothed_cnt }))
+      }));
+      renderMultiLine("profileCurves", grouped, {
+        width: 700,
+        height: 360,
+        xLabel: "День жизни объявления",
+        yLabel: "Среднее число контактов"
+      });
+    }
+
+    function renderCumulativeCurves() {
+      const grouped = [];
+      const highlighted = ["cheap__16_plus", "cheap__11_15", "cheap__6_10"];
+      const segments = [...new Set(DATA.cumulativeCurves.map((row) => row.segment))];
+      segments.forEach((segment) => {
+        grouped.push({
+          name: humanizeSegment(segment),
+          color: highlighted.includes(segment) ? "#1e5c4b" : "#92423d",
+          dashed: !highlighted.includes(segment),
+          values: DATA.cumulativeCurves
+            .filter((row) => row.segment === segment)
+            .map((row) => ({ x: row.day_of_life, y: row.cum_share }))
+        });
+      });
+      renderMultiLine("cumulativeCurves", grouped, {
+        width: 860,
+        height: 360,
+        xLabel: "День жизни объявления",
+        yLabel: "Доля накопленных контактов",
+        yMax: 1,
+        yFormat: (value) => fmtPct(value, 0)
+      });
+    }
+
+    function renderPriceSegmentBars() {
+      const rows = [...DATA.priceSegmentSummary].sort((a, b) => Number(b.mean) - Number(a.mean));
+      renderHorizontalBars(
+        "priceSegmentBars",
+        rows,
+        "mean",
+        "price_segment",
+        (value) => PRICE_LABELS[value] || value,
+        (row) => {
+          const colorMap = { cheap: "#2f6b4f", market: "#5877a8", high: "#b78b39", overpriced: "#92423d" };
+          return colorMap[row.price_segment] || "#777";
+        }
+      );
+    }
+
+    function renderRegionBars() {
+      const rows = [...DATA.regionSummary].sort((a, b) => Number(b.median) - Number(a.median));
+      renderSimpleBars("regionBars", rows, "median", "region_group", null, "#5877a8");
+    }
+
+    function renderBrandBars() {
+      const rows = [...DATA.brandSummary].sort((a, b) => Number(b.median) - Number(a.median));
+      renderSimpleBars("brandBars", rows, "median", "brand", null, "#a44f3d");
+    }
+
+    function renderSensitivity(row) {
+      const target = document.getElementById("sensitivityChart");
+      if (!row) {
+        target.innerHTML = "";
+        return;
+      }
+      const width = 380;
+      const height = 260;
+      const margin = { top: 20, right: 18, bottom: 38, left: 44 };
+      const points = [
+        { label: "40%", value: row.vas_day_40pct },
+        { label: "50%", value: row.vas_day_50pct },
+        { label: "60%", value: row.vas_day_60pct }
+      ].filter((item) => item.value !== null && item.value !== undefined && !Number.isNaN(item.value));
+
+      if (!points.length) {
+        target.innerHTML = "<p>Для сегмента нет достаточной чувствительности по порогам.</p>";
+        return;
+      }
+
+      const maxVal = Math.max(...points.map((item) => Number(item.value))) * 1.15;
+      const barSpace = (width - margin.left - margin.right) / points.length;
+      let content = `
+        <rect x="0" y="0" width="${width}" height="${height}" fill="transparent"></rect>
+        <line x1="${margin.left}" y1="${height - margin.bottom}" x2="${width - margin.right}" y2="${height - margin.bottom}" stroke="#cfc5b9"></line>
+        <line x1="${margin.left}" y1="${margin.top}" x2="${margin.left}" y2="${height - margin.bottom}" stroke="#cfc5b9"></line>
+      `;
+      for (let i = 0; i <= 4; i += 1) {
+        const value = (maxVal / 4) * i;
+        const y = linearScale(0, maxVal, height - margin.bottom, margin.top, value);
+        content += `<line x1="${margin.left}" y1="${y}" x2="${width - margin.right}" y2="${y}" stroke="rgba(0,0,0,0.06)"></line>`;
+        content += `<text class="axis" x="${margin.left - 8}" y="${y + 4}" text-anchor="end">${fmtNumber(value, 0)}</text>`;
+      }
+      points.forEach((point, index) => {
+        const x = margin.left + index * barSpace + 22;
+        const barW = barSpace - 44;
+        const h = linearScale(0, maxVal, 0, height - margin.top - margin.bottom, Number(point.value));
+        const y = height - margin.bottom - h;
+        content += `<rect x="${x}" y="${y}" width="${barW}" height="${h}" fill="#5877a8"></rect>`;
+        content += `<text class="axis" x="${x + barW / 2}" y="${height - 14}" text-anchor="middle">${point.label}</text>`;
+        content += `<text class="axis" x="${x + barW / 2}" y="${y - 6}" text-anchor="middle">${fmtNumber(point.value, 0)}</text>`;
+      });
+      target.innerHTML = chartFrame(width, height, content) +
+        `<p class="note">Разброс между порогами: <strong>${fmtNumber(row.spread_days, 0)} дн.</strong></p>`;
+    }
+
+    function renderSelectedSegment(row) {
+      const chip = document.getElementById("segmentChip");
+      const recommendation = document.getElementById("segmentRecommendation");
+      const narrative = document.getElementById("segmentNarrative");
+      const metrics = document.getElementById("segmentMetrics");
+      if (!row) return;
+      chip.textContent = humanizeSegment(row.segment);
+      recommendation.innerHTML = `<span class="recommendation-badge" style="background:${REC_COLORS[row.recommendation] || "#555"}">${row.recommendation}</span>`;
+      narrative.textContent = recommendationText(row);
+      metrics.innerHTML = `
+        <div class="mini">
+          <div class="mini-value">${fmtNumber(row.mean_contacts, 1)}</div>
+          <div class="mini-label">Среднее число контактов</div>
+        </div>
+        <div class="mini">
+          <div class="mini-value">${fmtPct(row.sold_share, 1)}</div>
+          <div class="mini-label">Доля продаж</div>
+        </div>
+        <div class="mini">
+          <div class="mini-value">${fmtNumber(row.mean_price_to_imv, 2)}</div>
+          <div class="mini-label">Цена / IMV</div>
+        </div>
+        <div class="mini">
+          <div class="mini-value">${fmtNumber(row.vas_day, 0)}</div>
+          <div class="mini-label">Рекомендованный день VAS</div>
+        </div>
+        <div class="mini">
+          <div class="mini-value">${fmtNumber(row.opportunity_score, 3)}</div>
+          <div class="mini-label">Opportunity score</div>
+        </div>
+        <div class="mini">
+          <div class="mini-value">${fmtInt(row.ads)}</div>
+          <div class="mini-label">Число объявлений</div>
+        </div>
+      `;
+    }
+
+    function renderExamples() {
+      const table = document.getElementById("examplesTable");
+      const rows = DATA.examples
+        .map((row) => ({ ...row, recommendation: (joinSegments().find((item) => item.segment === row.segment) || {}).recommendation }))
+        .sort((a, b) => Number(a.vas_day) - Number(b.vas_day));
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th>Сегмент</th>
+            <th>Марка</th>
+            <th>Модель</th>
+            <th>Регион</th>
+            <th>Год</th>
+            <th>Цена</th>
+            <th>IMV</th>
+            <th>Контакты</th>
+            <th>День VAS</th>
+            <th>Падение спроса</th>
+            <th>Рекомендация</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((row) => `
+            <tr class="${row.segment === state.selectedSegment ? "active-row" : ""}">
+              <td>${humanizeSegment(row.segment)}</td>
+              <td>${row.brand}</td>
+              <td>${row.model}</td>
+              <td>${row.region}</td>
+              <td>${fmtInt(row.mean_year)}</td>
+              <td>${fmtMoney(row.mean_price)}</td>
+              <td>${fmtMoney(row.mean_imv)}</td>
+              <td>${fmtNumber(row.mean_contacts, 1)}</td>
+              <td>${fmtNumber(row.vas_day, 0)}</td>
+              <td>${fmtPct(row.drop_pct, 1)}</td>
+              <td>${row.recommendation || "—"}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
+    }
+
+    function bindInteractiveMarks(container) {
+      container.querySelectorAll("[data-tooltip]").forEach((node) => {
+        node.addEventListener("mouseenter", (event) => {
+          tooltip.textContent = event.target.dataset.tooltip;
+          tooltip.classList.add("visible");
+        });
+        node.addEventListener("mouseleave", () => {
+          tooltip.classList.remove("visible");
+        });
+      });
+      container.querySelectorAll("[data-segment]").forEach((node) => {
+        node.style.cursor = "pointer";
+        node.addEventListener("click", (event) => {
+          state.selectedSegment = event.target.dataset.segment;
+          render();
+        });
+      });
+    }
+
+    function render() {
+      const rows = filteredSegments();
+      ensureSelectedSegment(rows);
+      renderKpis(rows);
+      renderScatter(rows);
+      renderSegmentBars(rows);
+      const row = selectedRow();
+      renderSelectedSegment(row);
+      renderSensitivity(row);
+      renderProfileCurves();
+      renderCumulativeCurves();
+      renderPriceSegmentBars();
+      renderRegionBars();
+      renderBrandBars();
+      renderExamples();
+    }
+
+    populateFilters();
+    render();
+  </script>
+</body>
+</html>
